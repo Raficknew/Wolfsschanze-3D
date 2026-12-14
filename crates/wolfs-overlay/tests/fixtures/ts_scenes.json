@@ -1,0 +1,858 @@
+[
+ {
+  "name": "hud-100",
+  "player": {
+   "health": 100,
+   "ammo": 16,
+   "weapons": [
+    "knife",
+    "pistol"
+   ],
+   "current": "pistol",
+   "keys": {
+    "brass": false,
+    "iron": false
+   }
+  },
+  "rgbFnv": "a7d2ea98"
+ },
+ {
+  "name": "hud-75",
+  "player": {
+   "health": 75,
+   "ammo": 16,
+   "weapons": [
+    "knife",
+    "pistol"
+   ],
+   "current": "pistol",
+   "keys": {
+    "brass": false,
+    "iron": false
+   }
+  },
+  "rgbFnv": "41fb2e94"
+ },
+ {
+  "name": "hud-50",
+  "player": {
+   "health": 50,
+   "ammo": 16,
+   "weapons": [
+    "knife",
+    "pistol"
+   ],
+   "current": "pistol",
+   "keys": {
+    "brass": false,
+    "iron": false
+   }
+  },
+  "rgbFnv": "35513fbc"
+ },
+ {
+  "name": "hud-30",
+  "player": {
+   "health": 30,
+   "ammo": 16,
+   "weapons": [
+    "knife",
+    "pistol"
+   ],
+   "current": "pistol",
+   "keys": {
+    "brass": false,
+    "iron": false
+   }
+  },
+  "rgbFnv": "8430dc6a"
+ },
+ {
+  "name": "hud-24",
+  "player": {
+   "health": 24,
+   "ammo": 16,
+   "weapons": [
+    "knife",
+    "pistol"
+   ],
+   "current": "pistol",
+   "keys": {
+    "brass": false,
+    "iron": false
+   }
+  },
+  "rgbFnv": "742648f6"
+ },
+ {
+  "name": "hud-10",
+  "player": {
+   "health": 10,
+   "ammo": 16,
+   "weapons": [
+    "knife",
+    "pistol"
+   ],
+   "current": "pistol",
+   "keys": {
+    "brass": false,
+    "iron": false
+   }
+  },
+  "rgbFnv": "12d3ee94"
+ },
+ {
+  "name": "hud-0",
+  "player": {
+   "health": 0,
+   "ammo": 16,
+   "weapons": [
+    "knife",
+    "pistol"
+   ],
+   "current": "pistol",
+   "keys": {
+    "brass": false,
+    "iron": false
+   }
+  },
+  "rgbFnv": "37ab1b24"
+ },
+ {
+  "name": "hud-gaze-1-100",
+  "player": {
+   "health": 100,
+   "ammo": 16,
+   "weapons": [
+    "knife",
+    "pistol"
+   ],
+   "current": "pistol",
+   "keys": {
+    "brass": false,
+    "iron": false
+   }
+  },
+  "gaze": -1,
+  "rgbFnv": "1e4ec873"
+ },
+ {
+  "name": "hud-gaze-1-65",
+  "player": {
+   "health": 65,
+   "ammo": 16,
+   "weapons": [
+    "knife",
+    "pistol"
+   ],
+   "current": "pistol",
+   "keys": {
+    "brass": false,
+    "iron": false
+   }
+  },
+  "gaze": -1,
+  "rgbFnv": "16d9b557"
+ },
+ {
+  "name": "hud-gaze-1-45",
+  "player": {
+   "health": 45,
+   "ammo": 16,
+   "weapons": [
+    "knife",
+    "pistol"
+   ],
+   "current": "pistol",
+   "keys": {
+    "brass": false,
+    "iron": false
+   }
+  },
+  "gaze": -1,
+  "rgbFnv": "8ab5a948"
+ },
+ {
+  "name": "hud-gaze1-100",
+  "player": {
+   "health": 100,
+   "ammo": 16,
+   "weapons": [
+    "knife",
+    "pistol"
+   ],
+   "current": "pistol",
+   "keys": {
+    "brass": false,
+    "iron": false
+   }
+  },
+  "gaze": 1,
+  "rgbFnv": "8593e01b"
+ },
+ {
+  "name": "hud-gaze1-65",
+  "player": {
+   "health": 65,
+   "ammo": 16,
+   "weapons": [
+    "knife",
+    "pistol"
+   ],
+   "current": "pistol",
+   "keys": {
+    "brass": false,
+    "iron": false
+   }
+  },
+  "gaze": 1,
+  "rgbFnv": "e9c6b0c3"
+ },
+ {
+  "name": "hud-gaze1-45",
+  "player": {
+   "health": 45,
+   "ammo": 16,
+   "weapons": [
+    "knife",
+    "pistol"
+   ],
+   "current": "pistol",
+   "keys": {
+    "brass": false,
+    "iron": false
+   }
+  },
+  "gaze": 1,
+  "rgbFnv": "8ab5a948"
+ },
+ {
+  "name": "hud-wince-90",
+  "player": {
+   "health": 90,
+   "ammo": 16,
+   "weapons": [
+    "knife",
+    "pistol"
+   ],
+   "current": "pistol",
+   "keys": {
+    "brass": false,
+    "iron": false
+   }
+  },
+  "wince": true,
+  "rgbFnv": "7321d052"
+ },
+ {
+  "name": "hud-wince-50",
+  "player": {
+   "health": 50,
+   "ammo": 16,
+   "weapons": [
+    "knife",
+    "pistol"
+   ],
+   "current": "pistol",
+   "keys": {
+    "brass": false,
+    "iron": false
+   }
+  },
+  "wince": true,
+  "rgbFnv": "d787fb38"
+ },
+ {
+  "name": "hud-wince-5",
+  "player": {
+   "health": 5,
+   "ammo": 16,
+   "weapons": [
+    "knife",
+    "pistol"
+   ],
+   "current": "pistol",
+   "keys": {
+    "brass": false,
+    "iron": false
+   }
+  },
+  "wince": true,
+  "rgbFnv": "3eaba43c"
+ },
+ {
+  "name": "hud-all",
+  "player": {
+   "health": 100,
+   "ammo": 0,
+   "weapons": [
+    "knife",
+    "pistol",
+    "lmg",
+    "hmg"
+   ],
+   "current": "knife",
+   "keys": {
+    "brass": true,
+    "iron": true
+   }
+  },
+  "rgbFnv": "93160bac"
+ },
+ {
+  "name": "hud-lmg",
+  "player": {
+   "health": 100,
+   "ammo": 99,
+   "weapons": [
+    "knife",
+    "pistol",
+    "lmg"
+   ],
+   "current": "lmg",
+   "keys": {
+    "brass": true,
+    "iron": false
+   }
+  },
+  "rgbFnv": "1dfae1d3"
+ },
+ {
+  "name": "cross-knife",
+  "crosshair": "knife",
+  "rgbFnv": "272ae312"
+ },
+ {
+  "name": "cross-pistol",
+  "crosshair": "pistol",
+  "rgbFnv": "24b8732c"
+ },
+ {
+  "name": "cross-lmg",
+  "crosshair": "lmg",
+  "rgbFnv": "e36b9a4c"
+ },
+ {
+  "name": "cross-hmg",
+  "crosshair": "hmg",
+  "rgbFnv": "700d0967"
+ },
+ {
+  "name": "cross-hit",
+  "crosshair": "pistol",
+  "hit": {
+   "kill": false,
+   "strength": 1
+  },
+  "rgbFnv": "b4968282"
+ },
+ {
+  "name": "cross-hit-half",
+  "crosshair": "lmg",
+  "hit": {
+   "kill": false,
+   "strength": 0.37
+  },
+  "rgbFnv": "535ac565"
+ },
+ {
+  "name": "cross-kill",
+  "crosshair": "hmg",
+  "hit": {
+   "kill": true,
+   "strength": 0.8
+  },
+  "rgbFnv": "29eef82a"
+ },
+ {
+  "name": "msg-full",
+  "message": {
+   "text": "The lift is locked.",
+   "t": 0,
+   "alpha": 1
+  },
+  "rgbFnv": "a412a524"
+ },
+ {
+  "name": "msg-fade",
+  "message": {
+   "text": "Locked. You need the brass key.",
+   "t": 2.3,
+   "alpha": 0.40000000000000036
+  },
+  "rgbFnv": "237835ec"
+ },
+ {
+  "name": "title",
+  "ui": {
+   "screen": "title",
+   "sel": 0,
+   "optionsFrom": "title",
+   "hasSave": false,
+   "options": {
+    "gamma": 1,
+    "sensitivity": 1,
+    "volume": 0.8
+   },
+   "since": 0
+  },
+  "rgbFnv": "796876dd"
+ },
+ {
+  "name": "title-save",
+  "ui": {
+   "screen": "title",
+   "sel": 1,
+   "optionsFrom": "title",
+   "hasSave": true,
+   "options": {
+    "gamma": 1,
+    "sensitivity": 1,
+    "volume": 0.8
+   },
+   "since": 0
+  },
+  "rgbFnv": "34a1eb74"
+ },
+ {
+  "name": "intro",
+  "ui": {
+   "screen": "intro",
+   "sel": 0,
+   "optionsFrom": "title",
+   "hasSave": false,
+   "options": {
+    "gamma": 1,
+    "sensitivity": 1,
+    "volume": 0.8
+   },
+   "since": 0
+  },
+  "rgbFnv": "195a8936"
+ },
+ {
+  "name": "playing",
+  "ui": {
+   "screen": "playing",
+   "sel": 0,
+   "optionsFrom": "title",
+   "hasSave": false,
+   "options": {
+    "gamma": 1,
+    "sensitivity": 1,
+    "volume": 0.8
+   },
+   "since": 0
+  },
+  "player": {
+   "health": 100,
+   "ammo": 16,
+   "weapons": [
+    "knife",
+    "pistol"
+   ],
+   "current": "pistol",
+   "keys": {
+    "brass": false,
+    "iron": false
+   }
+  },
+  "crosshair": "pistol",
+  "rgbFnv": "6b59ed94"
+ },
+ {
+  "name": "paused",
+  "ui": {
+   "screen": "paused",
+   "sel": 2,
+   "optionsFrom": "title",
+   "hasSave": false,
+   "options": {
+    "gamma": 1,
+    "sensitivity": 1,
+    "volume": 0.8
+   },
+   "since": 0
+  },
+  "player": {
+   "health": 100,
+   "ammo": 16,
+   "weapons": [
+    "knife",
+    "pistol"
+   ],
+   "current": "pistol",
+   "keys": {
+    "brass": false,
+    "iron": false
+   }
+  },
+  "crosshair": "pistol",
+  "message": {
+   "text": "The lift is locked.",
+   "t": 0,
+   "alpha": 1
+  },
+  "rgbFnv": "e2d9f662"
+ },
+ {
+  "name": "options-title",
+  "ui": {
+   "screen": "options",
+   "sel": 1,
+   "optionsFrom": "title",
+   "hasSave": false,
+   "options": {
+    "gamma": 1.3,
+    "sensitivity": 0.4,
+    "volume": 0.25
+   },
+   "since": 0
+  },
+  "rgbFnv": "a6589f9e"
+ },
+ {
+  "name": "options-paused-checking",
+  "ui": {
+   "screen": "options",
+   "sel": 3,
+   "optionsFrom": "paused",
+   "hasSave": false,
+   "options": {
+    "gamma": 1,
+    "sensitivity": 1,
+    "volume": 0.8,
+    "tacticalAi": true
+   },
+   "since": 0
+  },
+  "info": {
+   "tactics": "checking"
+  },
+  "player": {
+   "health": 40,
+   "ammo": 16,
+   "weapons": [
+    "knife",
+    "pistol"
+   ],
+   "current": "pistol",
+   "keys": {
+    "brass": false,
+    "iron": false
+   }
+  },
+  "rgbFnv": "3fb24c06"
+ },
+ {
+  "name": "options-paused-connected",
+  "ui": {
+   "screen": "options",
+   "sel": 3,
+   "optionsFrom": "paused",
+   "hasSave": false,
+   "options": {
+    "gamma": 1,
+    "sensitivity": 1,
+    "volume": 0.8,
+    "tacticalAi": true
+   },
+   "since": 0
+  },
+  "info": {
+   "tactics": "connected"
+  },
+  "player": {
+   "health": 40,
+   "ammo": 16,
+   "weapons": [
+    "knife",
+    "pistol"
+   ],
+   "current": "pistol",
+   "keys": {
+    "brass": false,
+    "iron": false
+   }
+  },
+  "rgbFnv": "9325c2ca"
+ },
+ {
+  "name": "options-paused-noServer",
+  "ui": {
+   "screen": "options",
+   "sel": 3,
+   "optionsFrom": "paused",
+   "hasSave": false,
+   "options": {
+    "gamma": 1,
+    "sensitivity": 1,
+    "volume": 0.8,
+    "tacticalAi": true
+   },
+   "since": 0
+  },
+  "info": {
+   "tactics": "noServer"
+  },
+  "player": {
+   "health": 40,
+   "ammo": 16,
+   "weapons": [
+    "knife",
+    "pistol"
+   ],
+   "current": "pistol",
+   "keys": {
+    "brass": false,
+    "iron": false
+   }
+  },
+  "rgbFnv": "82112b2b"
+ },
+ {
+  "name": "options-paused-denied",
+  "ui": {
+   "screen": "options",
+   "sel": 3,
+   "optionsFrom": "paused",
+   "hasSave": false,
+   "options": {
+    "gamma": 1,
+    "sensitivity": 1,
+    "volume": 0.8,
+    "tacticalAi": true
+   },
+   "since": 0
+  },
+  "info": {
+   "tactics": "denied"
+  },
+  "player": {
+   "health": 40,
+   "ammo": 16,
+   "weapons": [
+    "knife",
+    "pistol"
+   ],
+   "current": "pistol",
+   "keys": {
+    "brass": false,
+    "iron": false
+   }
+  },
+  "rgbFnv": "336c8f68"
+ },
+ {
+  "name": "options-paused-off",
+  "ui": {
+   "screen": "options",
+   "sel": 3,
+   "optionsFrom": "paused",
+   "hasSave": false,
+   "options": {
+    "gamma": 1,
+    "sensitivity": 1,
+    "volume": 0.8,
+    "tacticalAi": false
+   },
+   "since": 0
+  },
+  "info": {
+   "tactics": "off"
+  },
+  "player": {
+   "health": 40,
+   "ammo": 16,
+   "weapons": [
+    "knife",
+    "pistol"
+   ],
+   "current": "pistol",
+   "keys": {
+    "brass": false,
+    "iron": false
+   }
+  },
+  "rgbFnv": "f3b6ec80"
+ },
+ {
+  "name": "dead",
+  "ui": {
+   "screen": "dead",
+   "sel": 0,
+   "optionsFrom": "title",
+   "hasSave": false,
+   "options": {
+    "gamma": 1,
+    "sensitivity": 1,
+    "volume": 0.8
+   },
+   "since": 0
+  },
+  "player": {
+   "health": 0,
+   "ammo": 16,
+   "weapons": [
+    "knife",
+    "pistol"
+   ],
+   "current": "pistol",
+   "keys": {
+    "brass": false,
+    "iron": false
+   }
+  },
+  "rgbFnv": "d2542cf1"
+ },
+ {
+  "name": "dead-cam-hidden",
+  "ui": {
+   "screen": "dead",
+   "sel": 0,
+   "optionsFrom": "title",
+   "hasSave": false,
+   "options": {
+    "gamma": 1,
+    "sensitivity": 1,
+    "volume": 0.8
+   },
+   "since": 0
+  },
+  "player": {
+   "health": 0,
+   "ammo": 16,
+   "weapons": [
+    "knife",
+    "pistol"
+   ],
+   "current": "pistol",
+   "keys": {
+    "brass": false,
+    "iron": false
+   }
+  },
+  "info": {
+   "deathCam": {
+    "textVisible": false
+   }
+  },
+  "rgbFnv": "37ab1b24"
+ },
+ {
+  "name": "dead-cam-shown",
+  "ui": {
+   "screen": "dead",
+   "sel": 0,
+   "optionsFrom": "title",
+   "hasSave": false,
+   "options": {
+    "gamma": 1,
+    "sensitivity": 1,
+    "volume": 0.8
+   },
+   "since": 0
+  },
+  "player": {
+   "health": 0,
+   "ammo": 16,
+   "weapons": [
+    "knife",
+    "pistol"
+   ],
+   "current": "pistol",
+   "keys": {
+    "brass": false,
+    "iron": false
+   }
+  },
+  "info": {
+   "deathCam": {
+    "textVisible": true
+   }
+  },
+  "rgbFnv": "e22b2a1c"
+ },
+ {
+  "name": "summary",
+  "ui": {
+   "screen": "summary",
+   "sel": 0,
+   "optionsFrom": "title",
+   "hasSave": false,
+   "options": {
+    "gamma": 1,
+    "sensitivity": 1,
+    "volume": 0.8
+   },
+   "since": 0
+  },
+  "player": {
+   "health": 100,
+   "ammo": 16,
+   "weapons": [
+    "knife",
+    "pistol"
+   ],
+   "current": "pistol",
+   "keys": {
+    "brass": false,
+    "iron": false
+   }
+  },
+  "info": {
+   "summary": {
+    "name": "Gatehouse",
+    "rows": [
+     {
+      "label": "Time",
+      "value": "3:07"
+     },
+     {
+      "label": "Kills",
+      "value": "9/12"
+     },
+     {
+      "label": "Secrets",
+      "value": "1/2"
+     }
+    ]
+   }
+  },
+  "rgbFnv": "cf0e34b1"
+ },
+ {
+  "name": "dev",
+  "player": {
+   "health": 100,
+   "ammo": 16,
+   "weapons": [
+    "knife",
+    "pistol"
+   ],
+   "current": "pistol",
+   "keys": {
+    "brass": false,
+    "iron": false
+   }
+  },
+  "crosshair": "pistol",
+  "frameMs": 16.65,
+  "header": {
+   "status": "noServer",
+   "squads": 2,
+   "total": 17
+  },
+  "rgbFnv": "842e0124"
+ },
+ {
+  "name": "dev2",
+  "frameMs": 0.25,
+  "header": {
+   "status": "connected",
+   "squads": 0,
+   "total": 0
+  },
+  "rgbFnv": "f089d799"
+ }
+]
