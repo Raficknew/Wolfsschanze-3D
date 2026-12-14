@@ -12,6 +12,7 @@ crate-type = ["cdylib", "rlib"]
 wolfs-sim = { path = "../wolfs-sim" }
 wolfs-game = { path = "../wolfs-game" }
 wolfs-render = { path = "../wolfs-render" }
+wolfs-art = { path = "../wolfs-art" }
 wolfs-overlay = { path = "../wolfs-overlay" }
 wolfs-audio = { path = "../wolfs-audio" }
 serde_json = { version = "1", features = ["arbitrary_precision"] }

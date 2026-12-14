@@ -73,7 +73,8 @@ pub async fn init(canvas: web_sys::HtmlCanvasElement, width: u32, height: u32) -
         .get_default_config(&adapter, width.max(1), height.max(1))
         .ok_or_else(|| "the canvas surface is not supported by this adapter".to_string())?;
     surface.configure(&device, &config);
-    let renderer = Renderer::new(&device, &queue, config.format);
+    let mut renderer = Renderer::new(&device, &queue, config.format);
+    renderer.set_atlas(&device, &queue, wolfs_art::build_atlas());
     Ok(Gpu { device, queue, surface, config, renderer })
 }
 
