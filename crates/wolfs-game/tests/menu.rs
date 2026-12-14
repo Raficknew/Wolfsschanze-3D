@@ -356,7 +356,7 @@ fn coming_soon_is_centred_on_its_own_line_under_preview() {
         assert!((f64::from(nx) + f64::from(nw) / 2.0 - f64::from(SCREEN_W) / 2.0).abs() <= 1.0);
         assert!(ny >= preview.hit.y + preview.hit.h);
         assert!(ny - preview.y <= 2 * GLYPH_H);
-        assert!(nx >= 0 && ny + GLYPH_H + 1 <= SCREEN_H);
+        assert!(nx >= 0 && ny + GLYPH_H < SCREEN_H);
         for it in &items {
             let b = it.hit;
             let overlaps = nx < b.x + b.w && nx + nw > b.x && ny < b.y + b.h && ny + GLYPH_H + 1 > b.y;

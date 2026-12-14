@@ -232,7 +232,7 @@ fn options_never_fail_on_a_failing_store() {
 
 #[test]
 fn tactical_ai_toggle_flips_and_saves() {
-    assert!(!DEFAULT_OPTIONS.tactical_ai);
+    const { assert!(!DEFAULT_OPTIONS.tactical_ai) };
     let mut store = MemoryStore::new();
     let on = with_tactical_ai(DEFAULT_OPTIONS, true);
     assert!(on.tactical_ai);
