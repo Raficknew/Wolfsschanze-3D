@@ -1,0 +1,14 @@
+[package]
+name = "wolfs-sim"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+description = "Deterministic simulation of Wolfsschanze: levels, movement, weapons and enemy AI. No browser code."
+
+[dependencies]
+# sin, cos and atan2 from the same fdlibm-derived code on every target (native tests and wasm), so a run is
+# bit-identical wherever it executes.
+libm = "0.2"
+
+[dev-dependencies]
+serde_json = "1"
