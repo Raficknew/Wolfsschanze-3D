@@ -43,6 +43,28 @@ Dev URLs:
 
 Dev sessions never write the real autosave.
 
+## Play the Rust build locally
+
+The game is being ported to Rust (crates/, compiled to WebAssembly and drawn with wgpu). It runs on localhost only.
+
+Prerequisites, once:
+
+```bash
+rustup target add wasm32-unknown-unknown
+cargo install wasm-bindgen-cli --version 0.2.130 --locked   # must match the wasm-bindgen crate in Cargo.lock
+npm ci
+```
+
+Then one command builds the WebAssembly module and starts the page:
+
+```bash
+npm run dev:rust
+```
+
+Open the address Vite prints (`http://localhost:5173`, or the next free port if the TypeScript build already runs
+there). The same URL flags work: `?dev`, `?give=all`, `?level=boss`. `npm run build:rust` writes a static build to
+`dist-web/`.
+
 ## Tests
 
 ```bash

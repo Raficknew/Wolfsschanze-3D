@@ -8,7 +8,10 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "build:wasm": "cargo build -p wolfs-web --target wasm32-unknown-unknown --release && wasm-bindgen target/wasm32-unknown-unknown/release/wolfs_web.wasm --target web --out-dir web/pkg",
+    "dev:rust": "npm run build:wasm && vite --config vite.rust.config.ts",
+    "build:rust": "npm run build:wasm && vite build --config vite.rust.config.ts"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2",
