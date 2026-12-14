@@ -9,6 +9,8 @@ description = "Wolfsschanze sprite art drawn in code: characters, first-person w
 wolfs-sim = { path = "../wolfs-sim" }
 wolfs-game = { path = "../wolfs-game" }
 wolfs-render = { path = "../wolfs-render" }
+# Anti-aliased paths, curves and strokes for drawing the art in code (pure Rust, builds for wasm32).
+tiny-skia = { version = "0.12", default-features = false, features = ["std", "simd"] }
 
 [dev-dependencies]
 pollster = "0.4"
