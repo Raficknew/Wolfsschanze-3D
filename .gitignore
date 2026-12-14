@@ -7,3 +7,5 @@ playwright-report/
 
 # Rust
 /target/
+/web/pkg/
+/dist-web/

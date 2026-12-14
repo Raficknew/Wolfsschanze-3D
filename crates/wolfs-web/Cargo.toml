@@ -1,0 +1,54 @@
+[package]
+name = "wolfs-web"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+description = "Wolfsschanze in the browser: the DOM, the frame loop, pointer lock, localStorage, fetch and the wgpu surface around the platform-free crates."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+wolfs-sim = { path = "../wolfs-sim" }
+wolfs-game = { path = "../wolfs-game" }
+wolfs-render = { path = "../wolfs-render" }
+wolfs-overlay = { path = "../wolfs-overlay" }
+wolfs-audio = { path = "../wolfs-audio" }
+serde_json = { version = "1", features = ["arbitrary_precision"] }
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"
+console_error_panic_hook = "0.1"
+web-sys = { version = "0.3", features = [
+    "AbortController",
+    "AbortSignal",
+    "CssStyleDeclaration",
+    "Document",
+    "DomRect",
+    "Element",
+    "Event",
+    "EventTarget",
+    "Headers",
+    "HtmlCanvasElement",
+    "HtmlElement",
+    "KeyboardEvent",
+    "Location",
+    "MouseEvent",
+    "Navigator",
+    "Performance",
+    "PermissionState",
+    "PermissionStatus",
+    "Permissions",
+    "RequestInit",
+    "RequestMode",
+    "Response",
+    "Storage",
+    "VisibilityState",
+    "WheelEvent",
+    "Window",
+    "console",
+] }
+
+# In the browser: WebGPU where the browser has it, WebGL2 otherwise.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wgpu = { version = "31", default-features = false, features = ["std", "wgsl", "webgpu", "webgl"] }
