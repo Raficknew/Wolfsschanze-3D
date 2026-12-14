@@ -168,7 +168,8 @@ pub fn draw(kind: ActorKind, view: View, pose: Pose) -> Sketch {
 fn impact(sk: &mut Sketch, b: Transform, at: P, r: f32) {
     sk.xf = b;
     sk.star(at, r, r * 0.42, 7, 0.3, PAPER);
-    sk.star(at, r * 0.45, r * 0.2, 5, 0.9, 0.55).inner();
+    // A ragged core, not a regular star: on a uniform chest a five-pointed star reads as a badge.
+    sk.star(at, r * 0.42, r * 0.3, 11, 0.9, 0.55).inner();
 }
 
 fn mirror_x(p: P) -> P {
@@ -442,8 +443,9 @@ fn muzzle_pistol(sk: &mut Sketch, at: P, fire: bool, nickel: bool) {
     sk.dot((at.0 - 2.0, at.1 - 1.0), 0.6, 0.3, (face + 0.3).min(0.95));
     sk.dot((at.0, at.1 + 1.15), 0.45, 0.3, dark);
     if fire {
+        // Seven uneven points: a six-pointed star here could read as a symbol.
         sk.oval((at.0, at.1 - 0.15), 1.4, 1.4, PAPER).inner().rimmed(0.35);
-        sk.star((at.0, at.1 - 0.15), 1.7, 0.75, 6, 0.4, 0.82).inner();
+        sk.star((at.0, at.1 - 0.15), 1.7, 0.75, 7, 0.4, 0.82).inner();
     } else {
         sk.oval((at.0, at.1 - 0.15), 1.3, 1.3, INK).inner().rimmed(0.3);
         sk.dot((at.0 - 0.45, at.1 - 0.55), 0.35, 0.22, 0.42);
@@ -476,7 +478,7 @@ fn muzzle_long(sk: &mut Sketch, at: P, fire: bool) {
     }
     if fire {
         sk.oval(at, 1.4, 1.4, PAPER).inner().rimmed(0.35);
-        sk.star(at, 1.8, 0.8, 6, 0.4, 0.86).inner();
+        sk.star(at, 1.8, 0.8, 7, 0.4, 0.86).inner();
     } else {
         sk.oval(at, 1.25, 1.25, INK).inner();
         sk.dot((at.0 - 0.4, at.1 - 0.4), 0.35, 0.25, 0.4);
