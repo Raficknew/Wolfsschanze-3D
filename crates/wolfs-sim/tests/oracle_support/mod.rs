@@ -1,4 +1,4 @@
-//! Canonical per-tick world fingerprint for the oracle test: the Rust twin of tests/port/fingerprint.ts. Both must
+//! Canonical per-tick world fingerprint for the oracle test: the Rust twin of the fingerprint the TypeScript original recorded. Both must
 //! build exactly the same string, field for field (see that file for the format).
 #![allow(dead_code)]
 

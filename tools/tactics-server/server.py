@@ -35,7 +35,7 @@ MAX_BODY = 64 * 1024
 MAX_ERROR_LEN = 200
 SOCKET_TIMEOUT_S = 15
 QUEUE_SIZE = 4
-# Job deadline and handler wait: keep equal to REQUEST_TIMEOUT_MS in src/tactics/advisor.ts, so the engine never
+# Job deadline and handler wait: keep equal to REQUEST_TIMEOUT_MS in crates/wolfs-game/src/tactics/advisor.rs, so the engine never
 # runs a decide for a client that has already aborted.
 DECIDE_TIMEOUT_S = 3.0
 MAX_QUESTIONS = 8

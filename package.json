@@ -1,22 +1,17 @@
 {
-  "name": "wolfsschanze",
+  "name": "wolfsschanze-3d",
   "version": "0.0.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && vite build",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "test:e2e": "playwright test",
     "build:wasm": "cargo build -p wolfs-web --target wasm32-unknown-unknown --release && wasm-bindgen target/wasm32-unknown-unknown/release/wolfs_web.wasm --target web --out-dir web/pkg",
-    "dev:rust": "npm run build:wasm && vite --config vite.rust.config.ts",
-    "build:rust": "npm run build:wasm && vite build --config vite.rust.config.ts"
+    "dev": "npm run build:wasm && vite",
+    "build": "npm run build:wasm && vite build",
+    "preview": "vite preview --port 4173 --strictPort",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2",
-    "typescript": "7.0.2",
-    "vite": "8.4.2",
-    "vitest": "5.1.2"
+    "vite": "8.4.2"
   }
 }

@@ -1,10 +1,8 @@
-//! Oracle test: replays every scenario of crates/wolfs-sim/tests/oracle/*.json (written by the TypeScript original,
-//! tests/port/exportOracle.test.ts) through the Rust sim and compares the canonical world fingerprint after every
-//! tick. On the first mismatch it prints the tick and writes the Rust canonical string to
-//! /tmp/oracle-rust-<scenario>-<tick>.txt; `ORACLE_DUMP=<scenario>:<tick> npx vitest run
-//! tests/port/exportOracle.test.ts` writes the TypeScript one to /tmp/oracle-ts-<scenario>-<tick>.txt for a diff.
-//!
-//! One scenario alone: `ORACLE_ONLY=<scenario> cargo test --test oracle -- --ignored`.
+//! Replays the recorded runs of the TypeScript original (crates/wolfs-sim/tests/oracle/*.json: seed, level, loadout,
+//! commands and a fingerprint per tick, recorded from the original game before its TypeScript was removed) through the
+//! Rust sim and compares the canonical world fingerprint after every tick. They are frozen golden runs now: a change
+//! that alters vanilla play breaks them and must be deliberate. On a mismatch the test writes the Rust canonical
+//! string to /tmp/oracle-rust-<scenario>-<tick>.txt.
 
 mod oracle_support;
 
@@ -132,7 +130,7 @@ fn replay(path: &Path) -> Result<usize, String> {
             let tick = i + 1;
             let p = dump(&name, tick, &text);
             return Err(format!(
-                "{name}: diverges after {tick} steps; Rust string in {}; get the TS one with ORACLE_DUMP={name}:{tick} npx vitest run tests/port/exportOracle.test.ts\n{text}",
+                "{name}: diverges after {tick} steps; Rust string in {}\n{text}",
                 p.display()
             ));
         }
@@ -154,7 +152,7 @@ fn fixtures() -> Vec<PathBuf> {
 #[test]
 fn fixtures_decode() {
     let files = fixtures();
-    assert!(files.len() >= 8, "oracle fixtures missing: run WRITE_ORACLE=1 npx vitest run tests/port/exportOracle.test.ts");
+    assert!(files.len() >= 8, "oracle fixtures missing from tests/oracle/");
     for path in files {
         let file: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
         let cmds = commands(&file["commands"]);

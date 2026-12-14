@@ -74,9 +74,8 @@ model name, `n`, the median, p95 (nearest rank), min and max in seconds, the mea
 `order` and `aggression` answers with their top probabilities as a sanity check. `--json` prints the same as one JSON
 object. A missing model or fixture directory exits 2, a load failure prints one line and exits 1.
 
-The fixtures are written by `tests/tactics/benchFixtures.test.ts`, which fails when they differ from what
-`buildRequest` gives today; regenerate them from the repo root with
-`WRITE_FIXTURES=1 npx vitest run tests/tactics/benchFixtures.test.ts`.
+The fixtures are checked by `crates/wolfs-game/tests/tactics_state.rs`, which fails when they differ from what
+`build_request` gives today (`cargo test -p wolfs-game --test tactics_state`).
 
 ### Results
 
@@ -99,4 +98,4 @@ From the repo root (stdlib only, a fake engine, no mlx or model needed):
 python3 -m unittest tools/tactics-server/test_server.py tools/tactics-server/test_bench.py
 ```
 
-`npm test` does not run these.
+`cargo test` does not run these.

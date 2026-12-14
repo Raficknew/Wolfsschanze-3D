@@ -4,7 +4,7 @@
 
 Loads the engine the way server.py does (server.load_engine), runs 1 warmup decision and then `n` timed decisions,
 cycling through the fixture files (*.json, sorted by name; each a `{state, questions}` request that the game built with
-buildRequest, see tests/tactics/benchFixtures.test.ts), and prints median, p95 (nearest rank), min, max, the mean
+build_request, checked by crates/wolfs-game/tests/tactics_state.rs), and prints median, p95 (nearest rank), min, max, the mean
 input tokens and the answer to the first fixture.
 
 The model is loaded and every decide runs on the main thread: MLX streams are per thread, so the thread that loads the

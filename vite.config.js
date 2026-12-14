@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 
-// The Rust build of the game (crates/wolfs-web). Run from the repository root: `npm run dev:rust` builds the wasm
-// module into web/pkg and serves web/ on localhost; `npm run build:rust` writes dist-web/.
+// The game's page (crates/wolfs-web). From the repository root: `npm run dev` builds the wasm module into web/pkg and
+// serves web/ on localhost; `npm run build` writes dist-web/.
 export default defineConfig({
   root: 'web',
   base: '/',
