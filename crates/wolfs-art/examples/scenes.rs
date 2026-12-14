@@ -10,7 +10,7 @@ use wolfs_game::image::RgbaImage;
 use wolfs_render::{Frame, Renderer, wgpu};
 use wolfs_sim::core::Vec2;
 use wolfs_sim::level::{data, parse_level};
-use wolfs_sim::sim::{AiState, World, create_world, default_loadout};
+use wolfs_sim::sim::{AiState, WeaponId, World, create_world, default_loadout};
 
 const W: u32 = 960;
 const H: u32 = 552;
@@ -103,6 +103,24 @@ fn main() {
     shots.push(Shot { name: "7-iris", world: Some(level1(&level, 1.6, 25.5, 0.0)), time: 9.0, death: None, iris: 0.55, dim: 1.0, flash: false });
     shots.push(Shot { name: "8-pause-dim", world: Some(level1(&level, 8.5, 19.6, 3.1)), time: 10.0, death: None, iris: 0.0, dim: wolfs_render::SCREEN_DIM, flash: false });
     shots.push(Shot { name: "9-armoury", world: Some(level1(&level, 25.0, 15.5, 0.3)), time: 11.0, death: None, iris: 0.0, dim: 1.0, flash: false });
+
+    // Props: the test level's left room holds every pickup kind and all four decor kinds; then each weapon in hand.
+    let test = Rc::new(parse_level(data::test_level()).unwrap());
+    shots.push(Shot { name: "p1-props-room", world: Some(level1(&test, 6.2, 3.2, -2.75)), time: 12.0, death: None, iris: 0.0, dim: 1.0, flash: false });
+    shots.push(Shot { name: "p2-props-close", world: Some(level1(&test, 3.0, 2.7, -1.75)), time: 12.5, death: None, iris: 0.0, dim: 1.0, flash: false });
+    for (i, id) in [WeaponId::Knife, WeaponId::Pistol, WeaponId::Lmg, WeaponId::Hmg].into_iter().enumerate() {
+        for fire in [false, true] {
+            let mut w = level1(&level, 25.0, 15.5, 0.3);
+            w.player.weapons = vec![WeaponId::Knife, WeaponId::Pistol, WeaponId::Lmg, WeaponId::Hmg];
+            w.player.current = id;
+            if fire {
+                w.player.last_shot_tick = w.tick - 1;
+                w.player.last_shot_weapon = id;
+            }
+            let name: &'static str = Box::leak(format!("w{}-{:?}{}", i, id, if fire { "-fire" } else { "" }).into_boxed_str());
+            shots.push(Shot { name, world: Some(w), time: 13.0, death: None, iris: 0.0, dim: 1.0, flash: fire && id != WeaponId::Knife });
+        }
+    }
 
     let target = device.create_texture(&wgpu::TextureDescriptor {
         label: Some("preview"),
