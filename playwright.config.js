@@ -6,6 +6,8 @@ const URL = 'http://localhost:4173';
 /** `npm run test:e2e`: builds the game, serves dist-web on :4173 with `vite preview` and runs the smoke test in Chromium. */
 export default defineConfig({
   testDir: 'e2e',
+  // In CI the github reporter turns failures (with the collected console errors) into annotations on the run.
+  reporter: process.env.CI ? [['github'], ['list']] : 'list',
   use: { baseURL: URL },
   projects: [
     {
