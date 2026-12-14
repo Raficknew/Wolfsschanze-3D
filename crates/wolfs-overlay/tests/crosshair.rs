@@ -1,179 +1,86 @@
-//! Port of the drawing tests of tests/render/crosshair.test.ts.
+//! The crosshair: where it draws for each weapon, its colour and translucency, and the hit confirm. (Replaces the
+//! pixel-offset tests of the TS port.)
 
 mod common;
 use common::*;
 use wolfs_game::feedback::{HitMark, crosshair_gap};
-use wolfs_game::image::RgbaImage;
-use wolfs_overlay::crosshair::{CROSSHAIR_ARM, draw_crosshair};
+use wolfs_overlay::OverlayInput;
+use wolfs_overlay::crosshair::{CROSSHAIR_ARM, centre};
 use wolfs_sim::sim::WeaponId;
 
-const CX: i32 = 160;
-const CY: i32 = 80;
+fn cross(w: WeaponId, hit: Option<HitMark>) -> wolfs_game::image::RgbaImage {
+    let world = world_with(|p| {
+        p.weapons = vec![WeaponId::Knife, WeaponId::Pistol, WeaponId::Lmg, WeaponId::Hmg];
+        p.current = w;
+    });
+    draw(&OverlayInput { world: Some(&world), crosshair: true, hit, ..blank() })
+}
+
+fn around(r: f32) -> R {
+    let (cx, cy) = centre();
+    R(cx - r, cy - r, cx + r, cy + r)
+}
+
 const FIREARMS: [WeaponId; 3] = [WeaponId::Pistol, WeaponId::Lmg, WeaponId::Hmg];
-const BLACK: [u8; 3] = [0, 0, 0];
-const GREY: [u8; 3] = [128, 128, 128];
-const WHITE: [u8; 3] = [255, 255, 255];
-const HIT: HitMark = HitMark { kill: false, strength: 1.0 };
-const KILL: HitMark = HitMark { kill: true, strength: 1.0 };
-
-fn drawn(bg: [u8; 3], w: WeaponId, hit: Option<HitMark>) -> RgbaImage {
-    let mut img = filled(bg);
-    draw_crosshair(&mut img, w, hit);
-    img
-}
-fn at(img: &RgbaImage, dx: i32, dy: i32) -> [u8; 3] {
-    rgb(img, CX + dx, CY + dy)
-}
-/// Largest |dx| or |dy| from the centre among the changed pixels, and how many changed.
-fn reach(bg: [u8; 3], w: WeaponId, hit: Option<HitMark>) -> (i32, usize) {
-    let img = drawn(bg, w, hit);
-    let (mut r, mut n) = (-1, 0);
-    for y in 0..H {
-        for x in 0..W {
-            if rgb(&img, x, y) == bg {
-                continue;
-            }
-            n += 1;
-            r = r.max((x - CX).abs()).max((y - CY).abs());
-            assert!(y < VIEW_H);
-            assert_eq!(rgba(&img, x, y)[3], 255);
-        }
-    }
-    (r, n)
-}
 
 #[test]
-fn a_firearm_draws_only_inside_the_box_of_radius_gap_plus_arm_plus_1() {
-    for bg in [BLACK, GREY, WHITE] {
-        for id in FIREARMS {
-            let (r, n) = reach(bg, id, None);
-            assert!(n >= 4 * CROSSHAIR_ARM as usize);
-            assert!(r <= crosshair_gap(id) + CROSSHAIR_ARM + 1);
-            assert!(reach(bg, id, Some(KILL)).0 <= crosshair_gap(id) + CROSSHAIR_ARM + 1);
+fn a_firearm_draws_four_arms_outside_its_gap_and_inside_gap_plus_arm_plus_1() {
+    for w in FIREARMS {
+        let img = cross(w, None);
+        let g = crosshair_gap(w) as f32;
+        let reach = g + CROSSHAIR_ARM as f32 + 1.0;
+        assert_eq!(drawn(&img, ALL), drawn(&img, around(reach)), "{w:?} draws only near the centre");
+        assert_eq!(drawn(&img, around(g - 0.5)), 0, "{w:?} leaves its gap open");
+        let (cx, cy) = centre();
+        let mid = g + CROSSHAIR_ARM as f32 / 2.0;
+        for (dx, dy) in [(1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0)] {
+            let at = R(cx + dx * mid - 0.2, cy + dy * mid - 0.2, cx + dx * mid + 0.2, cy + dy * mid + 0.2);
+            assert!(count(&img, at, |p| lum(p) > 150.0) > 0, "{w:?} arm {dx},{dy}");
         }
+        let diag = R(cx + mid - 0.3, cy + mid - 0.3, cx + mid + 0.3, cy + mid + 0.3);
+        assert_eq!(drawn(&img, diag), 0, "{w:?}: a plus, nothing on the diagonals");
     }
-}
-
-#[test]
-fn is_a_plus_with_a_gap_that_matches_the_weapon() {
-    for id in FIREARMS {
-        let img = drawn(BLACK, id, None);
-        let gap = crosshair_gap(id);
-        for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
-            for i in 0..gap - 1 {
-                assert_eq!(at(&img, dx * i, dy * i), BLACK);
-            }
-            for i in gap..gap + CROSSHAIR_ARM {
-                assert!(at(&img, dx * i, dy * i)[0] > 100);
-            }
-            assert!(at(&img, dx * (gap + CROSSHAIR_ARM), dy * (gap + CROSSHAIR_ARM))[0] < 100);
-        }
-    }
+    // A wider spread, a wider gap.
+    assert!(crosshair_gap(WeaponId::Pistol) < crosshair_gap(WeaponId::Lmg));
+    assert!(crosshair_gap(WeaponId::Lmg) < crosshair_gap(WeaponId::Hmg));
 }
 
 #[test]
 fn the_knife_gets_only_a_small_dot() {
-    assert!(at(&drawn(BLACK, WeaponId::Knife, None), 0, 0)[0] > 100);
-    assert!(reach(BLACK, WeaponId::Knife, None).0 <= 1);
-    assert!(reach(WHITE, WeaponId::Knife, None).0 <= 1);
+    let img = cross(WeaponId::Knife, None);
+    assert!(drawn(&img, around(0.6)) > 0);
+    assert_eq!(drawn(&img, ALL), drawn(&img, around(1.2)));
 }
 
 #[test]
-fn is_a_pale_warm_grey_never_pure_white_never_red() {
-    for id in [WeaponId::Knife, WeaponId::Pistol, WeaponId::Lmg, WeaponId::Hmg] {
-        for hit in [None, Some(HIT), Some(KILL)] {
-            for bg in [BLACK, WHITE, GREY] {
-                let img = drawn(bg, id, hit);
-                for y in 0..H {
-                    for x in 0..W {
-                        let [r, g, b] = rgb(&img, x, y);
-                        if [r, g, b] == bg {
-                            continue;
-                        }
-                        assert!(!(r == 255 && g == 255 && b == 255));
-                        assert!(r >= g && g >= b && i32::from(r) - i32::from(b) < 60);
-                    }
-                }
-            }
+fn is_a_pale_warm_grey_never_pure_white_never_coloured_and_translucent() {
+    for w in [WeaponId::Knife, WeaponId::Pistol, WeaponId::Hmg] {
+        let img = cross(w, None);
+        let px: Vec<[u8; 4]> = ALL.texels().map(|(x, y)| img.get(x, y)).filter(|p| p[3] > 0).collect();
+        let brightest = px.iter().copied().max_by(|a, b| lum(*a).total_cmp(&lum(*b))).unwrap();
+        assert!(lum(brightest) > 150.0 && brightest[..3] != [255, 255, 255], "{w:?}: {brightest:?}");
+        for p in &px {
+            let (mx, mn) = (p[0].max(p[1]).max(p[2]), p[0].min(p[1]).min(p[2]));
+            assert!(mx - mn <= 32 && p[0] >= p[2], "{w:?}: warm grey, not a colour: {p:?}");
+            assert!(p[3] < 255, "{w:?}: translucent ink over the view: {p:?}");
         }
     }
 }
 
 #[test]
-fn reads_on_light_and_dark_backgrounds() {
-    for id in FIREARMS {
-        let dark = drawn(BLACK, id, None);
-        let light = drawn(WHITE, id, None);
-        let (mut bright_on_dark, mut dark_on_light) = (0, 0);
-        for y in 0..VIEW_H {
-            for x in 0..W {
-                if rgb(&dark, x, y)[1] > 120 {
-                    bright_on_dark += 1;
-                }
-                if rgb(&light, x, y)[1] < 150 {
-                    dark_on_light += 1;
-                }
-            }
-        }
-        assert_eq!(bright_on_dark, 4 * CROSSHAIR_ARM);
-        assert!(dark_on_light >= 4 * CROSSHAIR_ARM);
+fn a_hit_adds_four_diagonal_ticks_a_kill_heavier_ones_and_they_fade() {
+    let plain = cross(WeaponId::Hmg, None);
+    let hit = cross(WeaponId::Hmg, Some(HitMark { kill: false, strength: 1.0 }));
+    let kill = cross(WeaponId::Hmg, Some(HitMark { kill: true, strength: 1.0 }));
+    let faded = cross(WeaponId::Hmg, Some(HitMark { kill: false, strength: 0.4 }));
+    let gone = cross(WeaponId::Hmg, Some(HitMark { kill: false, strength: 0.0 }));
+    let (cx, cy) = centre();
+    for (sx, sy) in [(1.0, 1.0), (-1.0, 1.0), (1.0, -1.0), (-1.0, -1.0)] {
+        let at = R(cx + sx * 3.0 - 0.3, cy + sy * 3.0 - 0.3, cx + sx * 3.0 + 0.3, cy + sy * 3.0 + 0.3);
+        assert!(drawn(&hit, at) > 0 && drawn(&plain, at) == 0, "tick {sx},{sy}");
     }
-}
-
-#[test]
-fn blends_over_the_underlying_pixel_instead_of_replacing_it() {
-    let gap = crosshair_gap(WeaponId::Pistol);
-    let a = drawn(BLACK, WeaponId::Pistol, None);
-    let b = drawn([64, 64, 64], WeaponId::Pistol, None);
-    assert!(at(&b, gap, 0)[0] > at(&a, gap, 0)[0]);
-}
-
-#[test]
-fn over_a_transparent_overlay_it_is_translucent_ink() {
-    let mut img = RgbaImage::new(320, 184);
-    draw_crosshair(&mut img, WeaponId::Pistol, None);
-    let gap = crosshair_gap(WeaponId::Pistol);
-    assert_eq!(rgba(&img, CX + gap, CY), [214, 204, 184, 217]);
-    assert_eq!(rgba(&img, CX, CY)[3], 0);
-}
-
-#[test]
-fn a_hit_adds_four_diagonal_ticks_a_kill_longer_ones_and_they_fade() {
-    let plain = drawn(BLACK, WeaponId::Pistol, None);
-    let hit = drawn(BLACK, WeaponId::Pistol, Some(HIT));
-    let kill = drawn(BLACK, WeaponId::Pistol, Some(KILL));
-    let faded = drawn(BLACK, WeaponId::Pistol, Some(HitMark { kill: false, strength: 0.4 }));
-    let arm = at(&plain, crosshair_gap(WeaponId::Pistol), 0)[0];
-    let lit = |img: &RgbaImage, dx: i32, dy: i32| at(img, dx, dy)[0];
-    let (mut hit_ticks, mut kill_ticks) = (0, 0);
-    for (sx, sy) in [(1, 1), (-1, 1), (1, -1), (-1, -1)] {
-        assert_eq!(lit(&plain, 2 * sx, 2 * sy), 0);
-        assert!(lit(&hit, 2 * sx, 2 * sy) > arm);
-        assert!(lit(&faded, 2 * sx, 2 * sy) > 0);
-        assert!(lit(&faded, 2 * sx, 2 * sy) < lit(&hit, 2 * sx, 2 * sy));
-        for i in 1..=6 {
-            if lit(&hit, i * sx, i * sy) > arm {
-                hit_ticks += 1;
-            }
-            if lit(&kill, i * sx, i * sy) > arm {
-                kill_ticks += 1;
-            }
-        }
-    }
-    assert_eq!(hit_ticks, 8);
-    assert_eq!(kill_ticks, 12);
-    let lit_count = |img: &RgbaImage| {
-        let mut n = 0;
-        for y in 0..H {
-            for x in 0..W {
-                if rgb(img, x, y)[0] > arm && rgb(&plain, x, y) == BLACK {
-                    n += 1;
-                }
-            }
-        }
-        n
-    };
-    assert!(f64::from(lit_count(&kill)) >= f64::from(lit_count(&hit)) * 1.5);
-    assert!(lit(&kill, 2, 2) > lit(&hit, 2, 2));
-    assert_eq!(drawn(BLACK, WeaponId::Pistol, Some(HitMark { kill: true, strength: 0.0 })), plain);
+    assert!(drawn(&kill, ALL) > drawn(&hit, ALL));
+    let alpha = |img: &wolfs_game::image::RgbaImage| ALL.texels().map(|(x, y)| u32::from(img.get(x, y)[3])).sum::<u32>();
+    assert!(alpha(&faded) < alpha(&hit));
+    assert_eq!(gone.data, plain.data);
 }

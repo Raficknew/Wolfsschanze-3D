@@ -1,9 +1,7 @@
-//! The 5x7 pixel font (port of `src/render/font.ts`): printable ASCII plus "ą", drawn straight into the overlay.
+//! The 5x7 letterforms (from `src/render/font.ts`): printable ASCII plus "ą". The layout measures text with them
+//! (`text_width`); `lettering` inks them as brush strokes.
 
-use wolfs_game::image::RgbaImage;
 pub use wolfs_game::ui::font::{GLYPH_ADVANCE, GLYPH_H, GLYPH_W, text_width};
-
-use crate::canvas::{Rgb, blend};
 
 /// Printable ASCII 33..126 in order: one row mask per row, top first; bit 0x10 is the leftmost column. Seven rows,
 /// an eighth for descenders.
@@ -116,28 +114,5 @@ pub fn glyph(ch: char) -> Option<&'static [u8]> {
         Some(&A_OGONEK)
     } else {
         None
-    }
-}
-
-/// Draws `s` with its top-left at (x, y): every set glyph pixel becomes a `scale` x `scale` block of `c` at
-/// `alpha`. Clipped to the image; unknown characters leave a blank advance.
-#[allow(clippy::too_many_arguments)]
-pub fn draw_text(img: &mut RgbaImage, x: i32, y: i32, s: &str, c: Rgb, scale: i32, alpha: f64) {
-    for (n, ch) in s.chars().enumerate() {
-        let Some(rows) = glyph(ch) else { continue };
-        let gx = x + n as i32 * GLYPH_ADVANCE * scale;
-        for (row, &bits) in rows.iter().enumerate() {
-            for col in 0..GLYPH_W {
-                if bits & (0x10 >> col) == 0 {
-                    continue;
-                }
-                for sy in 0..scale {
-                    let py = y + row as i32 * scale + sy;
-                    for sx in 0..scale {
-                        blend(img, gx + col * scale + sx, py, c, alpha);
-                    }
-                }
-            }
-        }
     }
 }
