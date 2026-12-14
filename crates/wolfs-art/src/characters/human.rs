@@ -14,6 +14,8 @@ const PAPER: f32 = 0.97;
 const GLOVE: f32 = 0.95;
 const METAL: f32 = 0.13;
 const SHINE: f32 = 0.72;
+/// Ratzenhuber's pistol is nickel-plated: light metal that shows against his dark greatcoat.
+const NICKEL: f32 = 0.7;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Kit {
@@ -42,6 +44,11 @@ fn look(kind: ActorKind) -> Look {
         ActorKind::Boss => Look { kit: Kit::Boss, broad: 1.1, coat: 0.3, coat_dark: 0.2, legs: 0.24, boots: 0.07, hat: 0.3, band: 0.12 },
         _ => Look { kit: Kit::Guard, broad: 1.0, coat: 0.56, coat_dark: 0.44, legs: 0.38, boots: 0.1, hat: 0.4, band: 0.16 },
     }
+}
+
+/// The pistol's metal grey: dark blued steel against the guard's grey coat, nickel against the boss's dark one.
+fn pistol_metal(lk: Look) -> f32 {
+    if lk.kit == Kit::Boss { NICKEL } else { METAL }
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -257,6 +264,10 @@ fn front(sk: &mut Sketch, b: Transform, lk: Look, a: Act) {
     sk.oval((16.0, 18.4), 2.9, 1.5, SKIN_SHADE).inner();
     let collar = if lk.kit == Kit::Boss { lk.band } else { lk.coat_dark };
     sk.poly(&[(12.6, 18.6), (19.4, 18.6), (20.0, 20.2), (16.0, 21.2), (12.0, 20.2)], collar).inner();
+    if lk.kit == Kit::Soldier && a.arms == Arms::Flail {
+        // Hands up: the gun stays slung across his chest.
+        long_gun_front(sk, up);
+    }
     // Arms.
     arms_front(sk, up, lk, a);
     if carry_gun {
@@ -268,6 +279,9 @@ fn front(sk: &mut Sketch, b: Transform, lk: Look, a: Act) {
     // Head.
     sk.xf = up;
     head_front(sk, lk, a);
+    if a.arms == Arms::Aim {
+        aim_weapon(sk, up, lk, a.fire);
+    }
 }
 
 /// Shoulder and hand positions for the arms in front view.
@@ -283,38 +297,87 @@ fn arms_front(sk: &mut Sketch, up: Transform, lk: Look, a: Act) {
             sk.limb(&[sh[1], (16.0 + 10.4 * bw, 24.6), (21.6, 23.6)], 3.3, sleeve);
         }
         Arms::Carry => {
-            // Gun hand (his right, screen-left) at the low ready, pistol angled down; the other arm swings.
+            // Gun hand (his right, screen-left) at the low ready, the pistol pointing down past his thigh; the other
+            // arm swings.
             let s = a.swing;
-            let gun_hand = (12.6, 30.8 + 0.3 * s);
-            sk.limb(&[sh[0], (16.0 - 10.6 * bw, 26.4), gun_hand], 3.3, sleeve);
+            let gun_hand = (12.4, 30.6 + 0.3 * s);
+            sk.limb(&[sh[0], (16.0 - 10.6 * bw, 26.2), gun_hand], 3.3, sleeve);
             let free = (16.0 + 9.8 * bw, 31.6 + s * 1.4);
             sk.limb(&[sh[1], (16.0 + 10.6 * bw - 0.4 * s, 26.6 + s * 0.6), free], 3.3, sleeve);
             glove(sk, free, 2.3, 10.0);
-            pistol_low(sk, gun_hand);
+            pistol_side(sk, gun_hand, 112.0 + 4.0 * s, 1.15, false, pistol_metal(lk));
+            glove(sk, gun_hand, 2.3, -15.0);
+        }
+        Arms::Aim if lk.kit == Kit::Soldier => {
+            // Shouldered: the stock in his right shoulder (screen-left), the barrel jacket end-on at the viewer, his
+            // left hand under it.
+            let (at, grip, under) = soldier_aim(a.fire);
+            let _ = at;
+            sk.limb(&[sh[0], (16.0 - 11.6 * bw, 27.4), grip], 3.3, sleeve);
+            sk.limb(&[sh[1], (16.0 + 11.4 * bw, 28.8), under], 3.3, sleeve);
         }
         Arms::Aim => {
-            // Foreshortened: elbows out, both hands together in front of the chest, the weapon at the viewer.
-            let at = if lk.kit == Kit::Soldier { (16.0, 29.0) } else { (14.8, 24.6) };
-            sk.limb(&[sh[0], (16.0 - 11.2 * bw, 25.0), (at.0 - 2.0, at.1 + 1.2)], 3.3, sleeve);
-            sk.limb(&[sh[1], (16.0 + 10.8 * bw, 26.6), (at.0 + 2.4, at.1 + 1.8)], 3.3, sleeve);
-            if lk.kit == Kit::Soldier {
-                glove(sk, (at.0 - 3.2, at.1 + 1.4), 2.3, -30.0);
-                glove(sk, (at.0 + 3.4, at.1 + 1.8), 2.3, 30.0);
-                muzzle_long(sk, at, a.fire);
-            } else {
-                glove(sk, (at.0 + 1.2, at.1 + 1.8), 2.4, 20.0);
-                muzzle_pistol(sk, at, a.fire);
-                glove(sk, (at.0 - 0.6, at.1 + 1.0), 2.4, -10.0);
-            }
+            // Foreshortened: elbows out, both fists round the grip, the pistol end-on at the viewer above them.
+            let at = pistol_aim(a.fire);
+            sk.limb(&[sh[0], (16.0 - 11.2 * bw, 26.6), (at.0 - 1.4, at.1 + 4.4)], 3.3, sleeve);
+            sk.limb(&[sh[1], (16.0 + 10.8 * bw, 27.6), (at.0 + 2.2, at.1 + 4.6)], 3.3, sleeve);
         }
         Arms::Flail => {
             let hands = [(16.0 - 10.6 * bw, 13.2), (16.0 + 10.8 * bw, 14.2)];
             sk.limb(&[sh[0], (16.0 - 11.4 * bw, 19.0), hands[0]], 3.3, sleeve);
             sk.limb(&[sh[1], (16.0 + 11.6 * bw, 19.6), hands[1]], 3.3, sleeve);
+            if lk.kit != Kit::Soldier {
+                // The pistol flies out of his gun hand, tumbling.
+                let at = (hands[0].0 + 2.6, hands[0].1 - 4.6);
+                pistol_side(sk, at, -72.0, 0.95, false, pistol_metal(lk));
+                sk.line(&[(at.0 - 2.6, at.1 + 2.2), (at.0 - 3.0, at.1 - 0.6)], 0.3);
+                sk.line(&[(at.0 + 3.0, at.1 + 1.0), (at.0 + 3.6, at.1 - 1.6)], 0.3);
+            }
             glove(sk, hands[0], 2.5, 160.0);
             glove(sk, hands[1], 2.5, 20.0);
         }
     }
+}
+
+/// Where the soldier's shouldered gun sits: the jacket end-on, his right hand on the grip, his left under the jacket.
+fn soldier_aim(fire: bool) -> (P, P, P) {
+    let at = if fire { (15.6, 24.2) } else { (15.6, 25.0) };
+    (at, (11.0, 26.0), (at.0 + 3.0, at.1 + 3.4))
+}
+
+/// Where the pistol's muzzle sits when it is pointed at the viewer (kicked up on the fire frame).
+fn pistol_aim(fire: bool) -> P {
+    if fire { (14.4, 22.2) } else { (14.4, 23.2) }
+}
+
+/// The weapon pointed at the viewer, drawn after the head because it is nearest of all: the burst (fire frame), the
+/// fists and the gun on top.
+fn aim_weapon(sk: &mut Sketch, up: Transform, lk: Look, fire: bool) {
+    sk.xf = up;
+    if lk.kit == Kit::Soldier {
+        let (at, grip, under) = soldier_aim(fire);
+        if fire {
+            flash(sk, at, 8.2);
+        }
+        long_gun_aim(sk, at, grip, fire);
+        glove(sk, grip, 2.3, -40.0);
+        glove(sk, under, 2.3, 200.0);
+        muzzle_long(sk, at, fire);
+    } else {
+        let at = pistol_aim(fire);
+        if fire {
+            flash(sk, (at.0, at.1 - 0.4), 7.0);
+        }
+        glove(sk, (at.0 + 2.0, at.1 + 4.4), 2.4, 30.0);
+        glove(sk, (at.0 - 1.3, at.1 + 4.2), 2.4, -20.0);
+        muzzle_pistol(sk, at, fire, lk.kit == Kit::Boss);
+    }
+}
+
+/// A rounded rectangle as blob points (corners cut by `r`, then smoothed).
+fn rrect(c: P, hw: f32, hh: f32, r: f32) -> Vec<P> {
+    let (x0, x1, y0, y1) = (c.0 - hw, c.0 + hw, c.1 - hh, c.1 + hh);
+    vec![(x0 + r, y0), (x1 - r, y0), (x1, y0 + r), (x1, y1 - r), (x1 - r, y1), (x0 + r, y1), (x0, y1 - r), (x0, y0 + r)]
 }
 
 /// A big white cartoon glove: cuff, palm, thumb, knuckle lines. `deg` turns it.
@@ -329,46 +392,107 @@ fn glove(sk: &mut Sketch, c: P, r: f32, deg: f32) {
     sk.xf = keep;
 }
 
-/// The pistol held at the low ready, pointing down and forward from the hand.
-fn pistol_low(sk: &mut Sketch, hand: P) {
-    sk.limb(&[(hand.0 + 0.4, hand.1 + 0.4), (hand.0 - 1.4, hand.1 + 4.6)], 1.8, METAL);
-    sk.limb(&[(hand.0 + 0.1, hand.1 + 0.8), (hand.0 - 1.1, hand.1 + 4.0)], 0.4, SHINE).inner().rimmed(0.0);
-    glove(sk, hand, 2.3, -15.0);
+/// A service pistol in profile, drawn about its grip (where the hand closes) at `at`: the barrel points along `deg`
+/// (0 = screen-right, 90 = down), `k` scales it, `flip` mirrors it across the barrel (the other side of the gun).
+/// Exaggerated cartoon size so it reads at game distance; the hand goes on afterwards, over the grip.
+fn pistol_side(sk: &mut Sketch, at: P, deg: f32, k: f32, flip: bool, metal: f32) {
+    let keep = sk.xf;
+    let fy = if flip { -k } else { k };
+    sk.xf = keep.pre_translate(at.0, at.1).pre_concat(Transform::from_rotate(deg)).pre_scale(k, fy);
+    let dark = (metal - 0.1).max(0.04);
+    // Grip, raked back, with its panel.
+    sk.blob(&[(-1.6, -0.6), (1.0, -0.6), (0.6, 3.2), (-0.4, 3.6), (-2.2, 3.2)], dark);
+    sk.spot(&[(-1.2, 0.0), (0.4, 0.0), (0.1, 2.6), (-1.5, 2.6)], (dark + 0.1).min(1.0));
+    // Trigger guard loop and trigger.
+    sk.line(&[(0.8, -0.3), (1.2, 1.4), (2.6, 1.6), (3.4, -0.2)], 0.42);
+    sk.line(&[(1.7, -0.2), (1.9, 0.8)], 0.32);
+    // Frame, then the slide on top: a chunky rounded block with grip serrations at the back.
+    sk.blob(&[(-1.4, -1.2), (4.8, -1.2), (4.9, -0.2), (-1.2, -0.2)], dark);
+    sk.blob(&[(-1.9, -3.0), (5.9, -3.0), (6.3, -2.4), (6.2, -1.0), (-1.9, -1.0), (-2.2, -2.0)], metal);
+    for x in [-1.2, -0.6, 0.0] {
+        sk.line(&[(x, -2.7), (x, -1.4)], 0.18);
+    }
+    // Sights, the hammer spur, a white streak along the top, the bore at the front.
+    sk.blob(&[(5.2, -3.0), (5.5, -3.7), (5.9, -3.0)], metal);
+    sk.blob(&[(-1.4, -3.0), (-1.1, -3.6), (-0.4, -3.6), (-0.2, -3.0)], metal);
+    sk.blob(&[(-1.9, -2.2), (-2.9, -2.8), (-2.7, -1.8)], dark);
+    sk.limb(&[(-0.6, -2.55), (4.8, -2.55)], 0.45, SHINE).inner().rimmed(0.0);
+    sk.dot((6.05, -1.7), 0.32, 0.5, INK);
+    sk.xf = keep;
 }
 
-/// The pistol seen end-on: slide, bore, and on the fire frame the burst.
-fn muzzle_pistol(sk: &mut Sketch, at: P, fire: bool) {
-    sk.blob(&[(at.0 - 1.8, at.1 - 1.4), (at.0 + 1.8, at.1 - 1.4), (at.0 + 1.9, at.1 + 1.6), (at.0 - 1.9, at.1 + 1.6)], METAL);
-    sk.line(&[(at.0 - 1.2, at.1 - 1.0), (at.0 + 1.2, at.1 - 1.0)], 0.35);
-    sk.dot((at.0 - 0.9, at.1 - 0.9), 0.8, 0.25, SHINE);
+/// The pistol pointed at the viewer: the slide's muzzle face as a chunky rounded block with its top running back
+/// above it (foreshortened) and the rear sight, the grip going down into the fists, and the bore as a big dark hole
+/// that the fire frame lights up white (the burst is drawn behind it). `nickel` for the boss's plated pistol.
+fn muzzle_pistol(sk: &mut Sketch, at: P, fire: bool, nickel: bool) {
+    let keep = sk.xf;
     if fire {
-        flash(sk, (at.0, at.1 - 0.2), 6.4);
+        sk.xf = keep.pre_concat(rot(-9.0, at)).pre_concat(squash(1.06, 0.92, at));
+    }
+    let (face, top, dark) = if nickel { (0.62, 0.8, 0.42) } else { (0.3, 0.46, 0.13) };
+    // Grip and frame going down into the fists.
+    sk.blob(&rrect((at.0, at.1 + 3.2), 1.5, 1.8, 0.5), dark);
+    // The slide's top, running back towards him, with the rear sight at its far end.
+    sk.poly(&[(at.0 - 2.7, at.1 - 1.8), (at.0 + 2.7, at.1 - 1.8), (at.0 + 1.8, at.1 - 3.6), (at.0 - 1.8, at.1 - 3.6)], top);
+    sk.line(&[(at.0 - 1.4, at.1 - 3.0), (at.0 + 1.4, at.1 - 3.0)], 0.22);
+    sk.poly(&[(at.0 - 1.0, at.1 - 3.5), (at.0 - 0.6, at.1 - 4.3), (at.0 + 0.6, at.1 - 4.3), (at.0 + 1.0, at.1 - 3.5)], dark);
+    // The muzzle face, the front sight on it, a glint.
+    sk.blob(&rrect((at.0, at.1), 3.0, 1.9, 0.7), face);
+    sk.poly(&[(at.0 - 0.45, at.1 - 1.8), (at.0 - 0.25, at.1 - 2.7), (at.0 + 0.25, at.1 - 2.7), (at.0 + 0.45, at.1 - 1.8)], dark);
+    sk.dot((at.0 - 2.0, at.1 - 1.0), 0.6, 0.3, (face + 0.3).min(0.95));
+    sk.dot((at.0, at.1 + 1.15), 0.45, 0.3, dark);
+    if fire {
+        sk.oval((at.0, at.1 - 0.15), 1.4, 1.4, PAPER).inner().rimmed(0.35);
+        sk.star((at.0, at.1 - 0.15), 1.7, 0.75, 6, 0.4, 0.82).inner();
     } else {
-        sk.oval((at.0, at.1 - 0.2), 0.75, 0.75, INK).inner();
+        sk.oval((at.0, at.1 - 0.15), 1.3, 1.3, INK).inner().rimmed(0.3);
+        sk.dot((at.0 - 0.45, at.1 - 0.55), 0.35, 0.22, 0.42);
+    }
+    sk.xf = keep;
+}
+
+/// The soldier's gun shouldered, seen from the front: the receiver and stock running back from the jacket at `at` to
+/// the shoulder, the belt hanging from the feed.
+fn long_gun_aim(sk: &mut Sketch, at: P, grip: P, fire: bool) {
+    let back = (grip.0 - 2.2, grip.1 - 3.4);
+    // Receiver tapering away from the viewer towards the shoulder.
+    sk.poly(&[(at.0 - 0.6, at.1 - 3.0), (at.0 + 0.4, at.1 + 2.6), (back.0 + 0.6, back.1 + 1.6), (back.0 - 0.2, back.1 - 1.2)], 0.2);
+    sk.limb(&[(at.0 - 0.8, at.1 - 2.4), (back.0, back.1 - 0.6)], 0.45, SHINE).inner().rimmed(0.0);
+    // Feed cover bump and the belt hanging down from it.
+    sk.blob(&[(grip.0 + 1.4, grip.1 - 3.2), (grip.0 + 3.6, grip.1 - 3.6), (grip.0 + 3.8, grip.1 - 2.2), (grip.0 + 1.6, grip.1 - 1.8)], METAL);
+    let sway = if fire { 0.8 } else { 0.0 };
+    for k in 0..4 {
+        let c = (grip.0 + 3.0 + k as f32 * 0.3 + sway, grip.1 - 0.4 + k as f32 * 1.5);
+        sk.oval(c, 0.9, 0.55, 0.7).inner().rimmed(0.2);
     }
 }
 
-/// The long gun's barrel jacket seen end-on at the hip: ring of vents, the bore, the burst.
+/// The long gun's barrel jacket seen end-on: the cooling holes, the bore, and on the fire frame the bore lit up.
 fn muzzle_long(sk: &mut Sketch, at: P, fire: bool) {
-    sk.oval(at, 3.0, 2.8, 0.24);
+    sk.oval(at, 3.4, 3.2, 0.24);
     for k in 0..6 {
         let a = k as f32 * std::f32::consts::PI / 3.0 + 0.3;
-        sk.oval((at.0 + a.cos() * 2.0, at.1 + a.sin() * 1.9), 0.45, 0.45, 0.62).inner().rimmed(0.15);
+        sk.oval((at.0 + a.cos() * 2.3, at.1 + a.sin() * 2.15), 0.5, 0.5, 0.62).inner().rimmed(0.15);
     }
     if fire {
-        flash(sk, at, 8.6);
-        sk.star((at.0 - 6.0, at.1 - 4.0), 1.8, 0.8, 5, 0.2, PAPER);
-        sk.star((at.0 + 6.4, at.1 - 2.4), 1.5, 0.7, 5, 0.7, PAPER);
+        sk.oval(at, 1.4, 1.4, PAPER).inner().rimmed(0.35);
+        sk.star(at, 1.8, 0.8, 6, 0.4, 0.86).inner();
     } else {
-        sk.oval(at, 1.1, 1.1, INK).inner();
+        sk.oval(at, 1.25, 1.25, INK).inner();
+        sk.dot((at.0 - 0.4, at.1 - 0.4), 0.35, 0.25, 0.4);
     }
 }
 
-/// A cartoon muzzle burst: white star, grey core, speed ticks.
+/// A cartoon muzzle burst around a muzzle: a big white star with speed ticks, drawn behind the gun so the gun reads
+/// in front of it.
 fn flash(sk: &mut Sketch, c: P, r: f32) {
-    sk.star(c, r, r * 0.45, 8, 0.2, PAPER);
-    sk.star(c, r * 0.5, r * 0.25, 6, 0.6, 0.75).inner();
-    sk.oval(c, r * 0.16, r * 0.16, INK).inner();
+    sk.star(c, r, r * 0.42, 9, 0.2, PAPER);
+    sk.star(c, r * 0.62, r * 0.3, 7, 0.6, 0.8).inner();
+    for k in 0..5 {
+        let a = 0.5 + k as f32 * 1.25;
+        let (ca, sa) = (a.cos(), a.sin());
+        sk.line(&[(c.0 + ca * r * 1.1, c.1 + sa * r * 1.1), (c.0 + ca * r * 1.35, c.1 + sa * r * 1.35)], 0.35);
+    }
 }
 
 /// The soldier's machine gun carried across the body: stock at his right hip, barrel past his left shoulder.
@@ -621,23 +745,34 @@ fn side(sk: &mut Sketch, b: Transform, lk: Look, a: Act) {
     // Near arm and the weapon.
     match lk.kit {
         Kit::Soldier => {
-            // Gun carried low along the body, muzzle forward.
-            sk.limb(&[(20.4, 27.4), (30.4, 26.2)], 2.1, 0.22);
-            for k in 0..4 {
-                sk.oval((22.6 + k as f32 * 2.0, 27.1 - k as f32 * 0.25), 0.4, 0.4, 0.6).inner().rimmed(0.15);
-            }
-            sk.blob(&[(9.8, 28.6), (13.0, 27.6), (21.2, 26.4), (21.4, 29.0), (14.0, 30.6), (10.4, 31.6)], METAL);
-            sk.limb(&[(16.8, 29.6), (16.2, 32.6)], 1.2, METAL);
+            // Gun carried at the hip along the body, muzzle forward: stock, receiver, slotted jacket, muzzle cone,
+            // the belt hanging from the feed.
+            let gun = |sk: &mut Sketch| {
+                sk.blob(&[(8.4, 30.0), (9.0, 27.8), (13.0, 27.2), (13.4, 30.0), (9.6, 32.2)], 0.2);
+                sk.poly(&[(12.6, 26.2), (21.6, 25.8), (21.8, 29.2), (12.8, 29.8)], METAL);
+                sk.limb(&[(13.4, 26.7), (21.0, 26.4)], 0.4, SHINE).inner().rimmed(0.0);
+                sk.poly(&[(14.6, 25.0), (18.6, 24.8), (18.8, 26.0), (14.6, 26.2)], 0.2);
+                sk.poly(&[(21.4, 26.0), (30.0, 25.4), (30.2, 28.2), (21.6, 28.8)], 0.3);
+                for k in 0..4 {
+                    sk.oval((23.0 + k as f32 * 1.9, 27.2 - k as f32 * 0.14), 0.55, 0.65, 0.6).inner().rimmed(0.18);
+                }
+                sk.poly(&[(30.0, 25.2), (31.6, 25.8), (31.6, 27.8), (30.0, 28.4)], METAL);
+                sk.limb(&[(16.8, 29.6), (16.2, 32.8)], 1.4, METAL);
+                for k in 0..3 {
+                    sk.oval((19.4 + k as f32 * 0.4, 30.4 + k as f32 * 1.3), 0.8, 0.5, 0.7).inner().rimmed(0.2);
+                }
+            };
+            gun(sk);
             sk.limb(&[(16.2, 21.4), (17.6, 26.8), (16.4, 31.0)], 3.3, sleeve);
             glove(sk, (16.8, 31.0), 2.2, 0.0);
             sk.limb(&[(15.0, 21.4), (19.4, 24.6), (23.6, 27.6)], 3.0, sleeve);
             glove(sk, (23.8, 27.8), 2.2, -10.0);
         }
         _ => {
+            // The pistol at the low ready, pointing down and forward.
             let hand = (18.8, 30.2);
             sk.limb(&[(16.2, 21.4), (16.8, 26.2), hand], 3.3, sleeve);
-            sk.limb(&[(hand.0 + 0.6, hand.1 + 0.4), (21.6, 33.6)], 1.7, METAL);
-            sk.limb(&[(hand.0 + 0.9, hand.1 + 0.5), (21.3, 33.0)], 0.4, SHINE).inner().rimmed(0.0);
+            pistol_side(sk, hand, 62.0 - 6.0 * a.swing, 1.15, false, pistol_metal(lk));
             glove(sk, hand, 2.3, 30.0);
         }
     }
@@ -724,8 +859,14 @@ fn back(sk: &mut Sketch, b: Transform, lk: Look, a: Act) {
             sk.poly(&[(16.0 - 8.6 * bw, by + 1.6), (16.0 - 6.4 * bw, by + 1.4), (16.0 - 6.2 * bw, by + 5.0), (16.0 - 8.3 * bw, by + 5.4)], 0.2).inner();
         }
         Kit::Soldier => {
-            // The pack and, over it, the gun slung barrel-up.
-            sk.limb(&[(9.6, 31.0), (25.6, 14.0)], 2.0, 0.22);
+            // The pack and, over it, the gun slung barrel-up: stock low at his right, the jacket and muzzle cone
+            // past his left shoulder.
+            sk.limb(&[(9.6, 31.0), (25.6, 14.0)], 2.6, 0.24);
+            sk.blob(&[(7.4, 33.2), (8.0, 30.6), (11.4, 31.0), (10.4, 34.0)], 0.2);
+            sk.limb(&[(25.0, 14.6), (27.0, 12.4)], 1.6, METAL);
+            for k in 0..3 {
+                sk.oval((20.4 + k as f32 * 1.6, 19.6 - k as f32 * 1.7), 0.5, 0.5, 0.6).inner().rimmed(0.15);
+            }
             sk.blob(&[(10.2, 21.0), (21.8, 21.0), (22.6, 30.4), (16.0, 31.2), (9.4, 30.4)], 0.34);
             sk.poly(&[(10.6, 21.4), (21.4, 21.4), (21.6, 25.0), (10.4, 25.0)], 0.26).inner();
             sk.oval((16.0, 25.4), 0.7, 0.7, SHINE).inner().rimmed(0.25);
@@ -746,6 +887,10 @@ fn back(sk: &mut Sketch, b: Transform, lk: Look, a: Act) {
         let sh = (16.0 + side * 8.2 * bw, 21.0);
         let hand = (16.0 + side * 9.6 * bw, 31.4 + s * 1.2);
         sk.limb(&[sh, (16.0 + side * 10.6 * bw, 26.4), hand], 3.3, sleeve);
+        if i == 1 && lk.kit != Kit::Soldier {
+            // His gun hand (screen-right from behind): the pistol hangs past his hip, muzzle down.
+            pistol_side(sk, hand, 76.0, 1.15, true, pistol_metal(lk));
+        }
         glove(sk, hand, 2.3, if i == 0 { 180.0 } else { 0.0 });
     }
     // Back of the head: cropped hair, a bull neck with folds.
@@ -805,6 +950,10 @@ fn lying(sk: &mut Sketch, b: Transform, lk: Look) {
     }
     // Near arm flopped over the chest.
     sk.limb(&[(20.0, 42.0), (17.0, 39.2), (14.4, 40.2)], 3.0, sleeve);
+    if lk.kit != Kit::Soldier {
+        // Still clutching the pistol, muzzle down at the floor.
+        pistol_side(sk, (13.6, 40.4), 150.0, 0.9, true, pistol_metal(lk));
+    }
     glove(sk, (13.6, 40.4), 2.2, 200.0);
     // Head in profile, face up, nose to the ceiling.
     sk.blob(&[(23.0, 41.6), (25.0, 40.2), (27.2, 39.8), (28.4, 38.0), (29.6, 39.2), (30.6, 41.0), (30.8, 43.8), (29.4, 46.6), (26.0, 47.6), (23.4, 46.2)], SKIN);
