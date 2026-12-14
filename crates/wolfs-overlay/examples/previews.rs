@@ -1,6 +1,6 @@
-//! Writes PNG previews of the overlay (HUD at several health values, crosshairs, every screen) to
-//! /tmp/overlay-previews, composited over a dark grey stand-in for the 3D view and scaled 3x.
-//! `cargo run -p wolfs-overlay --example previews`
+//! Writes PNG previews of the overlay (HUD at several health values, crosshairs, every screen) to /tmp/ui-previews,
+//! composited over a grey stand-in for the 3D view, at the overlay's own resolution.
+//! `cargo run -p wolfs-overlay --release --example previews`
 
 use std::fs::File;
 use std::io::BufWriter;
@@ -17,18 +17,17 @@ use wolfs_overlay::*;
 use wolfs_sim::level::{data, parse_level};
 use wolfs_sim::sim::{WeaponId, World, create_world, default_loadout};
 
-const OUT: &str = "/tmp/overlay-previews";
-const SCALE: u32 = 3;
+const OUT: &str = "/tmp/ui-previews";
 
 fn save(name: &str, img: &RgbaImage, dim: f32) {
-    let (w, h) = (img.width * SCALE, img.height * SCALE);
+    let (w, h) = (img.width, img.height);
     let mut px = vec![0u8; (w * h * 3) as usize];
     for y in 0..h {
         for x in 0..w {
-            let (sx, sy) = (x / SCALE, y / SCALE);
-            let o = img.get(sx, sy);
+            let (sx, sy) = (x / OVERLAY_SCALE, y / OVERLAY_SCALE);
+            let o = img.get(x, y);
             // The 3D view stand-in: a dark grey checker, dimmed like the renderer would.
-            let base = if ((sx / 8) + (sy / 8)) % 2 == 0 { 70.0 } else { 54.0 };
+            let base = if ((sx / 8) + (sy / 8)) % 2 == 0 { 120.0 } else { 96.0 };
             let v = if sy < OVERLAY_VIEW_H { base * f64::from(dim) } else { 0.0 };
             let a = f64::from(o[3]) / 255.0;
             let i = ((y * w + x) * 3) as usize;

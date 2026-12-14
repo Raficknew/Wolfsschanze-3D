@@ -1,43 +1,19 @@
-//! The status bar in rows VIEW_H..SCREEN_H (port of the drawing in `src/render/hud.ts`): portrait, health beside a
-//! drop, ammo beside a cartridge, the four weapon icons in slot order, the two keys. Fixed colours, never lit.
+//! The status bar in rows VIEW_H..SCREEN_H, in ink on a charcoal strip under a paper rule: Dąb's portrait in a
+//! photo card, health beside a drop, ammo beside a cartridge, the four weapon icons in slot order with their key
+//! digits, the two keys. Same elements and places as the original bar; never lit, never dimmed.
 
 use wolfs_game::feedback::Gaze;
-use wolfs_game::image::RgbaImage;
 use wolfs_game::ui::font::{GLYPH_H, HUD_H, SCREEN_H, SCREEN_W, VIEW_H};
 use wolfs_sim::sim::{Player, WeaponId};
 
-use crate::canvas::{Rgb, fill_rect, set, shade};
-use crate::font::draw_text;
-use crate::icons::{Icon, icons};
-use crate::palette::{PALETTE, c};
-use crate::portrait::{PORTRAIT_H, PORTRAIT_W, portrait, portrait_frame};
+use crate::icons::{CARTRIDGE_SIZE, DROP_SIZE, KEY_SIZE, Look, draw_cartridge, draw_drop, draw_key, draw_weapon, weapon_size};
+use crate::lettering::{self, Style};
+use crate::pen::{Ink, Pen, polygon, rrect};
+use crate::portrait::{PORTRAIT_H, PORTRAIT_W, draw_portrait, portrait_pose};
+use crate::style::{BAR, GHOST, GREY, GREY_DARK, GREY_LIGHT, INK, PAPER, PAPER_DIM};
 
-/// Health below this is drawn in HUD_WARN.
+/// Health below this shows the warning badge.
 pub const HEALTH_WARN: i32 = 25;
-
-/// Fixed colours: a dark warm-steel bar under a thin line, pale numbers, grey icons; red only for low health and no
-/// ammo.
-pub const BAR: Rgb = [33, 30, 26];
-const TOP_LINE: Rgb = [74, 67, 56];
-const SEPARATOR: Rgb = [52, 48, 42];
-pub const VALUE: Rgb = [214, 206, 188];
-/// Ammo while the knife is out.
-pub const VALUE_IDLE: Rgb = [104, 100, 92];
-pub const HUD_WARN: Rgb = [206, 56, 44];
-const SLOT_EMPTY: Rgb = [58, 54, 47];
-pub const ICON_SELECTED: Rgb = [228, 220, 200];
-pub const ICON_OWNED: Rgb = [118, 114, 106];
-pub const ICON_EMPTY: Rgb = [84, 80, 72];
-pub const ICON_MISSING: Rgb = [56, 52, 45];
-/// The slash over an owned firearm when the ammo is out.
-pub const ICON_SLASH: Rgb = [184, 44, 36];
-/// Grips and stocks are this much darker than the rest of an icon.
-const ICON_SHADE: f64 = 0.68;
-const IRON_DARK: Rgb = [52, 58, 72];
-
-fn pal(i: u8) -> Rgb {
-    PALETTE[i as usize]
-}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct HudRect {
@@ -50,24 +26,25 @@ pub struct HudRect {
 const ICON_Y: i32 = VIEW_H + 5;
 const DIGIT_Y: i32 = VIEW_H + 16;
 const UNDERLINE_Y: i32 = SCREEN_H - 2;
-const NUMBER_Y: i32 = VIEW_H + 6;
+pub const NUMBER_Y: i32 = VIEW_H + 6;
 const NUMBER_SCALE: i32 = 2;
-const HEALTH_X: i32 = 34;
-const AMMO_X: i32 = 94;
+pub const HEALTH_X: i32 = 34;
+pub const AMMO_X: i32 = 94;
 const WEAPONS_X: i32 = 140;
 const WEAPON_GAP: i32 = 9;
 const KEYS_X: i32 = 274;
 const SEPARATORS: [i32; 4] = [28, 88, 132, 266];
 const SLOT_ORDER: [WeaponId; 4] = [WeaponId::Knife, WeaponId::Pistol, WeaponId::Lmg, WeaponId::Hmg];
 
-/// Where the portrait is drawn: its feet on the bar's bottom edge.
-pub const HUD_PORTRAIT: HudRect = HudRect { x: 4, y: SCREEN_H - PORTRAIT_H as i32, w: PORTRAIT_W as i32, h: PORTRAIT_H as i32 };
+/// Where the portrait is drawn: its bottom on the bar's bottom edge.
+pub const HUD_PORTRAIT: HudRect =
+    HudRect { x: 4, y: SCREEN_H - PORTRAIT_H as i32, w: PORTRAIT_W as i32, h: PORTRAIT_H as i32 };
 
 /// The slot of each weapon icon in slot order: the icon, its key digit and the selection line.
 pub fn hud_weapon_slot(id: WeaponId) -> HudRect {
     let mut x = WEAPONS_X;
     for w in SLOT_ORDER {
-        let iw = icons().weapon(w).w as i32;
+        let iw = weapon_size(w).0 as i32;
         if w == id {
             return HudRect { x, y: ICON_Y, w: iw, h: UNDERLINE_Y + 1 - ICON_Y };
         }
@@ -76,102 +53,134 @@ pub fn hud_weapon_slot(id: WeaponId) -> HudRect {
     unreachable!()
 }
 
-/// The two key icons: centred vertically on the bar, the iron key 6 px right of the brass one.
+/// The two key icons: centred vertically on the bar, the iron key 6 units right of the brass one.
 pub fn hud_keys() -> (HudRect, HudRect) {
-    let k = &icons().key;
-    let (w, h) = (k.w as i32, k.h as i32);
+    let (w, h) = (KEY_SIZE.0 as i32, KEY_SIZE.1 as i32);
     let y = VIEW_H + ((HUD_H - h) >> 1) + 1;
     (HudRect { x: KEYS_X, y, w, h }, HudRect { x: KEYS_X + w + 6, y, w, h })
 }
 
-fn draw_icon(img: &mut RgbaImage, icon: &Icon, x: i32, y: i32, col: Rgb, dark: Rgb) {
-    for j in 0..icon.h {
-        for i in 0..icon.w {
-            match icon.px[j * icon.w + i] {
-                0 => {}
-                1 => set(img, x + i as i32, y + j as i32, col),
-                _ => set(img, x + i as i32, y + j as i32, dark),
-            }
+/// Where the health number is drawn (its digits' cell box), for the warning badge.
+pub fn health_number_at() -> (i32, i32) {
+    (HEALTH_X + DROP_SIZE.0 as i32 + 4, NUMBER_Y)
+}
+
+/// Where the ammo number is drawn.
+pub fn ammo_number_at() -> (i32, i32) {
+    (AMMO_X + CARTRIDGE_SIZE.0 as i32 + 4, NUMBER_Y)
+}
+
+fn number_style(fill: Ink) -> Style {
+    Style { fill, weight: 0.86, rim: 0.0, rim_ink: INK, shadow: (0.0, 0.0), bounce: 0.0, inline: None }
+}
+
+fn draw_number(pen: &mut Pen, at: (i32, i32), value: i32, st: &Style) {
+    lettering::draw(pen, at.0 as f32, at.1 as f32, &value.max(0).to_string(), NUMBER_SCALE as f32, st);
+}
+
+fn bar(pen: &mut Pen) {
+    let (w, top) = (SCREEN_W as f32, VIEW_H as f32);
+    pen.rect(0.0, top, w, HUD_H as f32, BAR);
+    // A paper rule along the top edge, a fine grey one under it, and a row of tiny studs between them.
+    pen.rect(0.0, top, w, 0.9, PAPER_DIM);
+    pen.rect(0.0, top + 1.6, w, 0.3, GREY_DARK);
+    for x in SEPARATORS {
+        let x = x as f32 + 0.5;
+        pen.line(&[(x, top + 5.5), (x, top + 9.4)], 0.35, GREY);
+        pen.line(&[(x, top + 14.6), (x, top + 19.0)], 0.35, GREY);
+        if let Some(p) = polygon(&[(x, top + 10.4), (x + 1.3, top + 12.0), (x, top + 13.6), (x - 1.3, top + 12.0)]) {
+            pen.shape(&p, GREY_LIGHT, 0.0, INK);
         }
     }
 }
 
-fn draw_number(img: &mut RgbaImage, x: i32, value: i32, col: Rgb) {
-    draw_text(img, x, NUMBER_Y, &value.max(0).to_string(), col, NUMBER_SCALE, 1.0);
+fn portrait_card(pen: &mut Pen, health: i32, wince: bool, gaze: Gaze) {
+    let r = HUD_PORTRAIT;
+    let card = rrect(r.x as f32 - 0.6, r.y as f32 + 0.6, r.w as f32 + 1.2, r.h as f32 + 2.0, 1.4).unwrap();
+    pen.shape(&card, PAPER_DIM, 0.45, PAPER);
+    let clip = pen.mask(&card);
+    pen.clip = Some(clip);
+    // A soft grey ground behind the head, like an old photograph.
+    pen.rect(r.x as f32 - 1.0, r.y as f32, r.w as f32 + 2.0, r.h as f32 + 2.0, GREY_LIGHT);
+    draw_portrait(pen, r.x as f32, r.y as f32, portrait_pose(health, wince, gaze));
+    pen.clip = None;
+    pen.stroke(&card, 0.5, INK);
 }
 
-fn draw_weapons(img: &mut RgbaImage, p: &Player) {
+fn weapons(pen: &mut Pen, p: &Player) {
     for (n, &id) in SLOT_ORDER.iter().enumerate() {
         let HudRect { x, w, .. } = hud_weapon_slot(id);
-        let icon = icons().weapon(id);
         let owned = p.weapons.contains(&id);
         let selected = owned && p.current == id;
         let empty = owned && id != WeaponId::Knife && p.ammo <= 0;
-        // One flat colour for a weapon he does not have: a silhouette, no shading.
-        if !owned {
-            draw_icon(img, icon, x, ICON_Y, ICON_MISSING, ICON_MISSING);
+        let look = if !owned {
+            Look::flat(GHOST)
         } else if empty {
-            draw_icon(img, icon, x, ICON_Y, ICON_EMPTY, ICON_EMPTY);
+            Look { body: GREY_DARK, dark: GREY_DARK, line: INK, rim: 0.3 }
+        } else if selected {
+            Look { body: PAPER, dark: GREY_LIGHT, line: INK, rim: 0.32 }
         } else {
-            let col = if selected { ICON_SELECTED } else { ICON_OWNED };
-            draw_icon(img, icon, x, ICON_Y, col, shade(col, ICON_SHADE));
-        }
-        if empty {
-            // A short slash from lower left to upper right over the middle of the icon.
-            let cx = x + (w >> 1);
-            for k in -3..=3 {
-                set(img, cx + k, ICON_Y + 4 - k, ICON_SLASH);
-            }
-        }
-        let digit = &icons().digits[n];
-        let dc = if selected {
-            VALUE
-        } else if owned {
-            VALUE_IDLE
-        } else {
-            SLOT_EMPTY
+            Look { body: GREY, dark: GREY_DARK, line: INK, rim: 0.3 }
         };
-        draw_icon(img, digit, x + ((w - digit.w as i32) >> 1), DIGIT_Y, dc, dc);
+        draw_weapon(pen, id, x as f32, ICON_Y as f32, &look);
+        if empty {
+            // A slash across the icon: ink on a paper edge.
+            let cx = x as f32 + w as f32 / 2.0;
+            let s = [(cx - 3.2, ICON_Y as f32 + 7.8), (cx + 3.2, ICON_Y as f32 + 1.2)];
+            pen.line(&s, 2.2, PAPER_DIM);
+            pen.line(&s, 1.2, INK);
+        }
+        let digit = (n + 1).to_string();
+        let dc = if selected {
+            PAPER
+        } else if owned {
+            GREY
+        } else {
+            GHOST
+        };
+        let ds = 0.62;
+        lettering::centred(pen, x as f32 + w as f32 / 2.0, DIGIT_Y as f32, &digit, ds, &Style::body(dc));
         if selected {
-            fill_rect(img, x, UNDERLINE_Y, w, 1, VALUE);
+            pen.line(&[(x as f32 + 0.5, UNDERLINE_Y as f32 + 0.5), ((x + w) as f32 - 0.5, UNDERLINE_Y as f32 + 0.5)], 0.7, PAPER);
         }
     }
 }
 
-/// The status bar in rows VIEW_H..SCREEN_H (24 rows), opaque. `wince` shows the wince frame, no health the dead one,
-/// `gaze` turns his head while he is unhurt or nearly so.
-pub fn draw_hud(img: &mut RgbaImage, p: &Player, wince: bool, gaze: Gaze) {
-    fill_rect(img, 0, VIEW_H, SCREEN_W, HUD_H, BAR);
-    fill_rect(img, 0, VIEW_H, SCREEN_W, 1, TOP_LINE);
-    for x in SEPARATORS {
-        fill_rect(img, x, VIEW_H + 6, 1, HUD_H - 11, SEPARATOR);
-    }
-
-    let face = portrait_frame(portrait(), p.health, wince, gaze);
-    for j in 0..face.h {
-        for i in 0..face.w {
-            let v = face.px[j * face.w + i];
-            if v != 0 {
-                set(img, HUD_PORTRAIT.x + i as i32, HUD_PORTRAIT.y + j as i32, pal(v));
-            }
-        }
-    }
-
-    let ic = icons();
-    let icon_y = NUMBER_Y + ((GLYPH_H * NUMBER_SCALE - ic.drop.h as i32) >> 1);
-    let drop = pal(c::CRIMSON);
-    draw_icon(img, &ic.drop, HEALTH_X, icon_y, drop, shade(drop, ICON_SHADE));
-    let health_col = if p.health < HEALTH_WARN { HUD_WARN } else { VALUE };
-    draw_number(img, HEALTH_X + ic.drop.w as i32 + 4, p.health, health_col);
-    draw_icon(img, &ic.cartridge, AMMO_X, icon_y, pal(c::BRASS_DARK), pal(c::BRASS));
-    let ammo_col = if p.current == WeaponId::Knife { VALUE_IDLE } else { VALUE };
-    draw_number(img, AMMO_X + ic.cartridge.w as i32 + 4, p.ammo, ammo_col);
-
-    draw_weapons(img, p);
-
+fn keys(pen: &mut Pen, p: &Player) {
     let (brass, iron) = hud_keys();
-    let (b1, b2) = if p.keys.brass { (pal(c::BRASS), pal(c::BRASS_DARK)) } else { (SLOT_EMPTY, SLOT_EMPTY) };
-    draw_icon(img, &ic.key, brass.x, brass.y, b1, b2);
-    let (i1, i2) = if p.keys.iron { (pal(c::IRON), IRON_DARK) } else { (SLOT_EMPTY, SLOT_EMPTY) };
-    draw_icon(img, &ic.key, iron.x, iron.y, i1, i2);
+    let brass_look =
+        if p.keys.brass { Look { body: Ink::rgb(226, 214, 178), dark: Ink::rgb(170, 158, 124), line: INK, rim: 0.3 } } else { Look::flat(GHOST) };
+    draw_key(pen, brass.x as f32, brass.y as f32, false, &brass_look);
+    let iron_look = if p.keys.iron { Look { body: Ink::rgb(132, 132, 136), dark: Ink::rgb(84, 84, 90), line: INK, rim: 0.3 } } else { Look::flat(GHOST) };
+    draw_key(pen, iron.x as f32, iron.y as f32, true, &iron_look);
+}
+
+/// The status bar in rows VIEW_H..SCREEN_H (24 rows), opaque across the whole width. `wince` shows the wince frame,
+/// no health the dead one, `gaze` turns his head while he is unhurt or nearly so.
+pub fn draw_hud(pen: &mut Pen, p: &Player, wince: bool, gaze: Gaze) {
+    bar(pen);
+    portrait_card(pen, p.health, wince, gaze);
+
+    let icon_y = (NUMBER_Y + ((GLYPH_H * NUMBER_SCALE - DROP_SIZE.1 as i32) >> 1)) as f32;
+    let warn = p.health < HEALTH_WARN;
+    let hat = health_number_at();
+    if warn {
+        // Low health: the number in ink on a paper badge, the drop cracked.
+        let digits = p.health.max(0).to_string();
+        let w = lettering::text_w(&digits, NUMBER_SCALE as f32);
+        if let Some(b) = rrect(hat.0 as f32 - 2.2, hat.1 as f32 - 2.0, w + 4.4, (GLYPH_H * NUMBER_SCALE) as f32 + 4.0, 2.0) {
+            pen.shape(&b, PAPER, 0.5, INK);
+        }
+        draw_drop(pen, HEALTH_X as f32, icon_y, GREY_DARK, PAPER_DIM, true);
+        draw_number(pen, hat, p.health, &number_style(INK));
+    } else {
+        draw_drop(pen, HEALTH_X as f32, icon_y, PAPER, INK, false);
+        draw_number(pen, hat, p.health, &number_style(PAPER));
+    }
+    draw_cartridge(pen, AMMO_X as f32, icon_y - 0.5, PAPER_DIM, GREY_LIGHT, INK);
+    let ammo_ink = if p.current == WeaponId::Knife { GREY } else { PAPER };
+    draw_number(pen, ammo_number_at(), p.ammo, &number_style(ammo_ink));
+
+    weapons(pen, p);
+    keys(pen, p);
 }

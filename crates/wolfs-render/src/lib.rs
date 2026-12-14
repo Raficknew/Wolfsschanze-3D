@@ -8,7 +8,7 @@
 //!    tonemapped brightness and a surface id.
 //! 2. Post: ink outlines where depth breaks or the surface id changes, a soft S-curve onto old paper and ink, film
 //!    grain, flicker, vignette, gate weave, scratches and dust, an alarm throb at the edges, the death roll and
-//!    darkening, the iris, menu dim and gamma, then the overlay scaled nearest-neighbour over the whole target.
+//!    darkening, the iris, menu dim and gamma, then the overlay stretched over the whole target with bilinear filtering.
 
 pub mod camera;
 pub mod lights;
@@ -52,8 +52,9 @@ pub struct Frame<'a> {
     pub time: f64,
     pub dyn_lights: &'a [DynLight],
     pub death: Option<DeathCam>,
-    /// The 2D overlay (HUD bar, menus, messages, crosshair) in 320x184 logical pixels; composited last, untouched by
-    /// the film effects. None draws no overlay.
+    /// The 2D overlay (HUD bar, menus, messages, crosshair), straight alpha, of any size with the 320:184 shape of the
+    /// logical screen (wolfs-overlay draws it at 4 texels per logical pixel); stretched over the whole target with
+    /// bilinear filtering and composited last, untouched by the film effects. None draws no overlay.
     pub overlay: Option<&'a RgbaImage>,
     /// Brightness factor of the 3D view, for a menu over the frozen frame: 1.0 leaves it untouched, `SCREEN_DIM`
     /// (0.3) is the TypeScript pause look. The caller keeps rendering.

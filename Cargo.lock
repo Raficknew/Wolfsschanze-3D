@@ -1212,6 +1212,7 @@ dependencies = [
  "pollster",
  "tiny-skia",
  "wolfs-game",
+ "wolfs-overlay",
  "wolfs-render",
  "wolfs-sim",
 ]
@@ -1244,6 +1245,7 @@ version = "0.1.0"
 dependencies = [
  "png",
  "serde_json",
+ "tiny-skia",
  "wolfs-game",
  "wolfs-sim",
 ]

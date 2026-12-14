@@ -107,7 +107,6 @@ impl Runner {
         let view = plan.world.as_ref();
         let shown = view.and(world);
         let time = view.map_or(now, |v| v.time);
-        self.overlay.clear();
         let screen_info = plan.screen.as_ref().map(ScreenPlan::info);
         let tactics = plan.tactics_log.then(|| TacticsOverlay {
             header: TacticsHeader {
@@ -255,7 +254,7 @@ pub fn start() -> Result<(), JsValue> {
     let runner = Rc::new(RefCell::new(Runner {
         app,
         gpu: None,
-        overlay: RgbaImage::new(SCREEN_W as u32, SCREEN_H as u32),
+        overlay: RgbaImage::new(wolfs_overlay::OVERLAY_W, wolfs_overlay::OVERLAY_H),
         level: None,
     }));
     add_listeners(&window, &document, &canvas, &runner);

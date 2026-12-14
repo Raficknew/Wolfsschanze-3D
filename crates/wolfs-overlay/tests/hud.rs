@@ -1,281 +1,156 @@
-//! Port of the drawing tests of tests/render/hud.test.ts, hudGaze.test.ts and the HUD half of tests/art/keyIcon.test.ts.
+//! The HUD bar: where it draws, and that each state of the player shows. (Replaces the pixel-colour tests of the TS
+//! port with the same behaviours checked on the vector bar.)
 
 mod common;
 use common::*;
-use std::collections::HashSet;
-use wolfs_game::image::RgbaImage;
+use wolfs_game::ui::font::{GLYPH_H, HUD_H, SCREEN_H, SCREEN_W, VIEW_H as VIEW_ROWS};
+use wolfs_game::ui::menu::{UiState, enter_screen, initial_ui};
+use wolfs_game::ui::screens::Screen;
 use wolfs_overlay::hud::*;
-use wolfs_overlay::icons::icons;
-use wolfs_sim::sim::{Keys, Player, WeaponId};
+use wolfs_overlay::{OverlayInput, ScreenInfo};
+use wolfs_sim::sim::WeaponId;
 
-const HUD_START: i32 = VIEW_H;
-const ALL: [WeaponId; 4] = [WeaponId::Knife, WeaponId::Pistol, WeaponId::Lmg, WeaponId::Hmg];
+fn slot_r(id: WeaponId) -> R {
+    let s = hud_weapon_slot(id);
+    R(s.x as f32, s.y as f32, (s.x + s.w) as f32, (s.y + s.h) as f32)
+}
 
-/// An overlay with only the HUD drawn, over a transparent image.
-fn frame_g(p: &Player, wince: bool, gaze: i8) -> RgbaImage {
-    let mut img = RgbaImage::new(320, 184);
-    draw_hud(&mut img, p, wince, gaze);
-    img
-}
-fn frame(p: &Player, wince: bool) -> RgbaImage {
-    frame_g(p, wince, 0)
-}
-fn hud(p: &Player) -> Vec<[u8; 4]> {
-    region(&frame(p, false), 0, HUD_START, W, H - HUD_START)
-}
-fn slot(p: &Player, id: WeaponId) -> RgbaImage {
-    let r = hud_weapon_slot(id);
-    let img = frame(p, false);
-    let mut out = RgbaImage::new(r.w as u32, r.h as u32);
-    for y in 0..r.h {
-        for x in 0..r.w {
-            out.put(x, y, rgba(&img, r.x + x, r.y + y));
-        }
-    }
-    out
-}
-fn cnt(img: &RgbaImage, c: [u8; 3]) -> usize {
-    img.data.chunks(4).filter(|p| p[..3] == c && p[3] == 255).count()
-}
-fn changed(a: &RgbaImage, b: &RgbaImage) -> Vec<(i32, i32)> {
-    let mut out = vec![];
-    for y in 0..H {
-        for x in 0..W {
-            if rgba(a, x, y) != rgba(b, x, y) {
-                out.push((x, y));
-            }
-        }
-    }
-    out
+fn number_r(at: (i32, i32), digits: usize) -> R {
+    R(at.0 as f32 - 2.0, at.1 as f32 - 2.0, at.0 as f32 + (digits * 12) as f32 + 2.0, (at.1 + 2 * GLYPH_H) as f32 + 2.0)
 }
 
 #[test]
-fn writes_every_hud_row_opaque_and_nothing_above_it() {
-    let img = frame(&player(|_| {}), false);
-    for y in 0..HUD_START {
-        for x in 0..W {
-            assert_eq!(rgba(&img, x, y)[3], 0, "view pixel {x},{y} written");
-        }
-    }
-    for y in HUD_START..H {
-        for x in 0..W {
-            assert_eq!(rgba(&img, x, y)[3], 255);
-        }
+fn draws_every_bar_row_opaque_across_the_width_and_nothing_above_it() {
+    let w = world();
+    let img = draw(&hud_of(&w));
+    assert_eq!(drawn(&img, VIEW), 0);
+    assert_eq!(count(&img, BAR, |p| p[3] == 255), BAR.texels().count());
+    assert_eq!((VIEW_ROWS + HUD_H, SCREEN_W), (SCREEN_H, 320));
+}
+
+#[test]
+fn changes_with_health_ammo_weapon_and_keys_each_in_its_own_place() {
+    let base = world();
+    let img = draw(&hud_of(&base));
+    let health = draw(&hud_of(&world_with(|p| p.health = 83)));
+    let b = diff_box(&img, &health).unwrap();
+    assert!(inside(b, number_r(health_number_at(), 3)), "health: {b:?}");
+    let ammo = draw(&hud_of(&world_with(|p| p.ammo = 7)));
+    let b = diff_box(&img, &ammo).unwrap();
+    assert!(inside(b, number_r(ammo_number_at(), 2)), "ammo: {b:?}");
+    let knife = draw(&hud_of(&world_with(|p| p.current = WeaponId::Knife)));
+    let b = diff_box(&img, &knife).unwrap();
+    assert!(b.0 >= ammo_number_at().0 as f32 - 2.0, "only the ammo number and the slots change: {b:?}");
+    let (brass, iron) = hud_keys();
+    for (f, k) in [(true, brass), (false, iron)] {
+        let keyed = draw(&hud_of(&world_with(|p| if f { p.keys.brass = true } else { p.keys.iron = true })));
+        let b = diff_box(&img, &keyed).unwrap();
+        assert!(inside(b, R(k.x as f32, k.y as f32, (k.x + k.w) as f32, (k.y + k.h) as f32).grow(0.8)), "key: {b:?}");
     }
 }
 
 #[test]
-fn changes_with_health_ammo_weapon_and_keys() {
-    let base = hud(&player(|_| {}));
-    type Edit = Box<dyn Fn(&mut Player)>;
-    let variants: Vec<Edit> = vec![
-        Box::new(|p| p.health = 99),
-        Box::new(|p| p.ammo = 7),
-        Box::new(|p| p.current = WeaponId::Knife),
-        Box::new(|p| p.weapons = vec![WeaponId::Knife, WeaponId::Pistol, WeaponId::Lmg]),
-        Box::new(|p| {
-            p.weapons = vec![WeaponId::Knife, WeaponId::Pistol, WeaponId::Lmg];
-            p.current = WeaponId::Lmg;
-        }),
-        Box::new(|p| {
-            p.weapons = ALL.to_vec();
-            p.current = WeaponId::Hmg;
-        }),
-        Box::new(|p| p.keys = Keys { brass: true, iron: false }),
-        Box::new(|p| p.keys = Keys { brass: false, iron: true }),
-    ];
-    let mut seen = HashSet::new();
-    seen.insert(base.clone());
-    for v in &variants {
-        let h = hud(&player(|p| v(p)));
-        assert_ne!(h, base);
-        seen.insert(h);
-    }
-    assert_eq!(seen.len(), variants.len() + 1);
+fn health_shows_the_warning_badge_only_below_health_warn() {
+    let at = |h: i32| draw(&hud_of(&world_with(|p| p.health = h)));
+    let bright = |img| count(img, number_r(health_number_at(), 2), |p| lum(p) > 200.0);
+    let (ok, low) = (at(HEALTH_WARN), at(HEALTH_WARN - 1));
+    assert!(bright(&low) > bright(&ok) * 2, "a paper badge behind the low number");
+    // The number itself is ink on the badge (darker than the charcoal bar, which has none of it).
+    let ink = |img| count(img, number_r(health_number_at(), 2), |p| lum(p) < 20.0);
+    assert!(ink(&low) > 100 && ink(&ok) == 0);
+    assert!(bright(&at(HEALTH_WARN + 30)) > 0);
 }
 
 #[test]
-fn draws_health_in_the_warning_colour_only_below_health_warn() {
-    assert_eq!(HEALTH_WARN, 25);
-    let warn = |h: i32| cnt(&frame(&player(|p| p.health = h), false), HUD_WARN);
-    assert_eq!(warn(100), 0);
-    assert_eq!(warn(HEALTH_WARN), 0);
-    assert!(warn(HEALTH_WARN - 1) > 20);
-    assert!(warn(1) > 10);
-}
-
-fn portrait_px(health: i32, wince: bool) -> Vec<[u8; 4]> {
-    let r = HUD_PORTRAIT;
-    region(&frame(&player(|p| p.health = health), wince), r.x, r.y, r.w, r.h)
-}
-
-#[test]
-fn portrait_fits_the_bar_with_one_frame_per_stage_and_a_dead_frame() {
-    const { assert!(HUD_PORTRAIT.y > VIEW_H) };
-    const { assert!(HUD_PORTRAIT.y + HUD_PORTRAIT.h <= H) };
-    const { assert!(HUD_PORTRAIT.h >= 20) };
-    let bands = [(100, 80), (79, 60), (59, 40), (39, 20), (19, 1)];
-    let mut frames: Vec<_> = bands
-        .iter()
-        .map(|&(hi, lo)| {
-            assert_eq!(portrait_px(lo, false), portrait_px(hi, false), "{hi}..{lo}");
-            portrait_px(hi, false)
-        })
-        .collect();
-    frames.push(portrait_px(0, false));
-    assert_eq!(frames.iter().collect::<HashSet<_>>().len(), 6);
-    assert_eq!(portrait_px(-5, false), portrait_px(0, false));
-}
-
-#[test]
-fn portrait_winces_at_every_stage_while_alive_and_never_when_dead() {
-    let winces: Vec<_> = [100, 70, 50, 30, 10]
-        .iter()
-        .map(|&h| {
-            assert_ne!(portrait_px(h, true), portrait_px(h, false), "{h}");
-            portrait_px(h, true)
-        })
-        .collect();
-    assert_eq!(winces.iter().collect::<HashSet<_>>().len(), 5);
-    assert_eq!(portrait_px(0, true), portrait_px(0, false));
-}
-
-#[test]
-fn the_wince_touches_nothing_outside_the_portrait_slot() {
-    let p = player(|_| {});
-    let r = HUD_PORTRAIT;
-    for (x, y) in changed(&frame(&p, false), &frame(&p, true)) {
-        assert!(x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h, "pixel {x},{y} differs");
-    }
-}
-
-#[test]
-fn gaze_turns_the_head_inside_the_portrait_slot_at_stages_0_and_1_only() {
-    let r = HUD_PORTRAIT;
-    let fr = |h: i32, wince: bool, g: i8| frame_g(&player(|p| p.health = h), wince, g);
-    for h in [100, 70] {
-        for g in [-1, 1] {
-            let d = changed(&fr(h, false, g), &fr(h, false, 0));
-            assert!(d.len() > 30, "{h} gaze {g}");
-            for (x, y) in d {
-                assert!(x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
-            }
-        }
-        assert!(changed(&fr(h, false, -1), &fr(h, false, 1)).len() > 60);
-    }
-    for g in [-1, 1] {
-        for h in [59, 30, 10, 0] {
-            assert!(changed(&fr(h, false, g), &fr(h, false, 0)).is_empty(), "{h}");
-        }
-        for h in [100, 70] {
-            assert!(changed(&fr(h, true, g), &fr(h, true, 0)).is_empty(), "wince {h}");
-        }
-    }
+fn ammo_is_dimmed_while_the_knife_is_out() {
+    let r = number_r(ammo_number_at(), 2);
+    let bright = |img| count(img, r, |p| lum(p) > 200.0);
+    let pistol = draw(&hud_of(&world()));
+    let knife = draw(&hud_of(&world_with(|p| p.current = WeaponId::Knife)));
+    assert!(bright(&pistol) > 50 && bright(&knife) == 0);
 }
 
 #[test]
 fn four_weapon_slots_in_slot_order_inside_the_bar_not_overlapping() {
-    let mut right = HUD_PORTRAIT.x + HUD_PORTRAIT.w;
-    for id in ALL {
-        let r = hud_weapon_slot(id);
-        assert!(r.x >= right && r.y > VIEW_H && r.y + r.h <= H, "{id:?}");
-        right = r.x + r.w;
+    let order = [WeaponId::Knife, WeaponId::Pistol, WeaponId::Lmg, WeaponId::Hmg];
+    let rects: Vec<_> = order.iter().map(|&id| hud_weapon_slot(id)).collect();
+    for pair in rects.windows(2) {
+        assert!(pair[0].x + pair[0].w < pair[1].x);
     }
-    assert!(right <= W);
+    for r in &rects {
+        assert!(r.y >= VIEW_ROWS && r.y + r.h <= SCREEN_H && r.x > 132 && r.x + r.w < 266);
+    }
 }
 
 #[test]
-fn selected_weapon_bright_owned_grey_missing_a_dark_silhouette() {
-    let p = player(|p| {
+fn selected_weapon_brightest_owned_grey_missing_a_dim_silhouette() {
+    let w = world_with(|p| {
         p.weapons = vec![WeaponId::Knife, WeaponId::Pistol, WeaponId::Lmg];
         p.current = WeaponId::Lmg;
-        p.ammo = 30;
     });
-    let states = [(WeaponId::Knife, ICON_OWNED), (WeaponId::Pistol, ICON_OWNED), (WeaponId::Lmg, ICON_SELECTED), (WeaponId::Hmg, ICON_MISSING)];
-    for (id, colour) in states {
-        let px = slot(&p, id);
-        assert!(cnt(&px, colour) > 15, "{id:?}");
-        for other in [ICON_SELECTED, ICON_OWNED, ICON_MISSING, ICON_EMPTY, ICON_SLASH] {
-            if other != colour {
-                assert_eq!(cnt(&px, other), 0, "{id:?} {other:?}");
-            }
-        }
-    }
-    let shape = |img: &RgbaImage| -> String {
-        let w = hud_weapon_slot(WeaponId::Hmg).w as usize;
-        img.data.chunks(4).take(9 * w).map(|c| if c[..3] == BAR { '.' } else { '#' }).collect()
+    let img = draw(&hud_of(&w));
+    let icon = |id| {
+        let r = slot_r(id);
+        R(r.0, r.1, r.2, r.1 + 9.0)
     };
-    let owned = shape(&slot(&player(|p| {
-        p.weapons = ALL.to_vec();
-        p.current = WeaponId::Knife;
-    }), WeaponId::Hmg));
-    assert!(owned.contains('#'));
-    assert_eq!(shape(&slot(&p, WeaponId::Hmg)), owned);
-    assert_eq!(shape(&slot(&player(|p| {
-        p.weapons = ALL.to_vec();
-        p.current = WeaponId::Hmg;
-    }), WeaponId::Hmg)), owned);
+    let (sel, owned, missing) = (mean_lum(&img, icon(WeaponId::Lmg)), mean_lum(&img, icon(WeaponId::Pistol)), mean_lum(&img, icon(WeaponId::Hmg)));
+    assert!(sel > owned + 15.0 && owned > missing + 10.0, "{sel} {owned} {missing}");
+    // The underline marks only the weapon in hand.
+    let line = |id| {
+        let r = slot_r(id);
+        count(&img, R(r.0, r.3 - 1.0, r.2, r.3 + 0.5), |p| lum(p) > 200.0)
+    };
+    assert!(line(WeaponId::Lmg) > 20 && line(WeaponId::Pistol) == 0);
 }
 
 #[test]
-fn every_owned_firearm_gets_a_red_slash_when_the_ammo_is_out_never_the_knife() {
-    let p = player(|p| {
-        p.weapons = ALL.to_vec();
-        p.current = WeaponId::Pistol;
+fn every_owned_firearm_gets_a_slash_when_the_ammo_is_out_never_the_knife() {
+    let all = vec![WeaponId::Knife, WeaponId::Pistol, WeaponId::Lmg, WeaponId::Hmg];
+    let full = draw(&hud_of(&world_with(|p| {
+        p.weapons = all.clone();
+        p.current = WeaponId::Knife;
+        p.ammo = 5;
+    })));
+    let empty = draw(&hud_of(&world_with(|p| {
+        p.weapons = all.clone();
+        p.current = WeaponId::Knife;
         p.ammo = 0;
-    });
+    })));
+    assert_eq!(changed(&full, &empty, slot_r(WeaponId::Knife)), 0);
     for id in [WeaponId::Pistol, WeaponId::Lmg, WeaponId::Hmg] {
-        let px = slot(&p, id);
-        assert!(cnt(&px, ICON_SLASH) >= 4, "{id:?}");
-        assert!(cnt(&px, ICON_EMPTY) > 15);
-        assert_eq!(cnt(&px, ICON_OWNED), 0);
+        // A paper-edged ink slash: bright texels appear across the dimmed icon.
+        let r = slot_r(id);
+        let icon = R(r.0, r.1, r.2, r.1 + 9.0);
+        assert!(count(&empty, icon, |p| lum(p) > 180.0) > count(&full, icon, |p| lum(p) > 180.0) / 4 + 20, "{id:?}");
+        assert!(changed(&full, &empty, icon) > 100);
     }
-    let knife = slot(&p, WeaponId::Knife);
-    assert_eq!(cnt(&knife, ICON_SLASH), 0);
-    assert!(cnt(&knife, ICON_OWNED) > 15);
-    let other = player(|p| {
-        p.weapons = ALL.to_vec();
-        p.current = WeaponId::Knife;
-        p.ammo = 0;
-    });
-    assert_ne!(slot(&p, WeaponId::Pistol), slot(&other, WeaponId::Pistol));
-    let few = player(|p| {
-        p.current = WeaponId::Knife;
-        p.ammo = 0;
-    });
-    assert_eq!(cnt(&slot(&few, WeaponId::Lmg), ICON_SLASH), 0);
-    assert!(cnt(&slot(&few, WeaponId::Lmg), ICON_MISSING) > 15);
-    let back = player(|p| {
-        p.weapons = ALL.to_vec();
-        p.ammo = 1;
-    });
-    assert_eq!(cnt(&slot(&back, WeaponId::Lmg), ICON_SLASH), 0);
 }
 
 #[test]
-fn both_keys_lie_inside_the_bar_right_of_the_last_separator_6_px_apart() {
-    let k = &icons().key;
+fn keys_lie_right_of_the_last_separator_6_apart_owned_brighter_brass_brighter_than_iron() {
     let (brass, iron) = hud_keys();
-    for r in [brass, iron] {
-        assert_eq!((r.w, r.h), (k.w as i32, k.h as i32));
-        assert!(r.x > 266 && r.x + r.w <= W && r.y > VIEW_H && r.y + r.h < VIEW_H + 24);
-    }
-    assert_eq!(iron.x - (brass.x + brass.w), 6);
-    assert_eq!(iron.y, brass.y);
+    assert!(brass.x > 266 && iron.x == brass.x + brass.w + 6 && iron.x + iron.w < SCREEN_W);
+    let none = draw(&hud_of(&world()));
+    let both = draw(&hud_of(&world_with(|p| {
+        p.keys.brass = true;
+        p.keys.iron = true;
+    })));
+    let r = |k: HudRect| R(k.x as f32, k.y as f32, (k.x + k.w) as f32, (k.y + k.h) as f32);
+    assert!(mean_lum(&both, r(brass)) > mean_lum(&none, r(brass)) + 40.0);
+    assert!(mean_lum(&both, r(iron)) > mean_lum(&none, r(iron)) + 15.0);
+    // Brass reads pale, iron dark grey.
+    let pale = |k| count(&both, r(k), |p| lum(p) > 180.0);
+    assert!(pale(brass) > 30 && pale(iron) == 0);
 }
 
 #[test]
-fn each_key_changes_exactly_its_icon_pixels_inside_its_own_slot() {
-    let k = &icons().key;
-    let fr = |brass: bool, iron: bool| frame(&player(|p| p.keys = Keys { brass, iron }), false);
-    let none = fr(false, false);
-    let (b, i) = hud_keys();
-    for (r, owned) in [(b, fr(true, false)), (i, fr(false, true))] {
-        let d = changed(&none, &owned);
-        for &(x, y) in &d {
-            assert!(x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
-            assert_ne!(k.px[((y - r.y) as usize) * k.w + (x - r.x) as usize], 0);
-        }
-        assert_eq!(d.len(), k.px.iter().filter(|&&v| v != 0).count());
+fn a_screen_over_the_frozen_frame_never_touches_the_bar() {
+    let w = world();
+    let plain = draw(&hud_of(&w));
+    for screen in [Screen::Paused, Screen::Summary, Screen::Dead, Screen::Playing] {
+        let ui: UiState = enter_screen(initial_ui(wolfs_game::options::DEFAULT_OPTIONS, true, 0.0), screen, 0.0);
+        let info = ScreenInfo::default();
+        let img = draw(&OverlayInput { screen: Some((&ui, &info)), ..hud_of(&w) });
+        assert_eq!(changed(&plain, &img, BAR), 0, "{screen:?}");
     }
 }

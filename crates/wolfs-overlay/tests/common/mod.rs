@@ -1,104 +1,122 @@
-//! Shared helpers for the overlay tests.
+//! Shared helpers for the overlay tests: draw a frame through the public API and look at regions of it in logical
+//! units (one unit = one pixel of the 320x184 layout, OVERLAY_SCALE texels across).
 #![allow(dead_code)]
 
 use std::rc::Rc;
 
 use wolfs_game::image::RgbaImage;
-use wolfs_overlay::canvas::Rgb;
-use wolfs_overlay::{OVERLAY_H, OVERLAY_W};
+use wolfs_overlay::{OVERLAY_H, OVERLAY_SCALE, OVERLAY_W, OverlayInput, draw_overlay};
 use wolfs_sim::level::{data, parse_level};
 use wolfs_sim::sim::{Player, World, create_world, default_loadout};
 
-pub const W: i32 = OVERLAY_W as i32;
-pub const H: i32 = OVERLAY_H as i32;
-pub const VIEW_H: i32 = 160;
+pub const S: i32 = OVERLAY_SCALE as i32;
+pub const VIEW_H: f32 = 160.0;
+pub const H: f32 = 184.0;
+pub const W: f32 = 320.0;
 
 pub fn world() -> World {
     create_world(Rc::new(parse_level(data::test_level()).unwrap()), 1, &default_loadout())
 }
 
-/// The player of a fresh TEST_LEVEL world (default loadout), changed by `f`.
-pub fn player(f: impl FnOnce(&mut Player)) -> Player {
-    let mut p = world().player;
-    f(&mut p);
-    p
+/// A fresh TEST_LEVEL world whose player is changed by `f`.
+pub fn world_with(f: impl FnOnce(&mut Player)) -> World {
+    let mut w = world();
+    f(&mut w.player);
+    w
 }
 
-/// An opaque image filled with `c`.
-pub fn filled(c: Rgb) -> RgbaImage {
-    let mut img = RgbaImage::new(OVERLAY_W, OVERLAY_H);
-    for y in 0..H {
-        for x in 0..W {
-            img.put(x, y, [c[0], c[1], c[2], 255]);
-        }
+/// Nothing to draw.
+pub fn blank<'a>() -> OverlayInput<'a> {
+    OverlayInput {
+        world: None,
+        time: 0.0,
+        hud: false,
+        crosshair: false,
+        hit: None,
+        message: None,
+        wince: false,
+        screen: None,
+        frame_time_ms: None,
+        tactics_log: None,
     }
+}
+
+/// The HUD only, for `w`, at time 0 (looking ahead).
+pub fn hud_of(w: &World) -> OverlayInput<'_> {
+    OverlayInput { world: Some(w), hud: true, ..blank() }
+}
+
+pub fn draw(i: &OverlayInput) -> RgbaImage {
+    let mut img = RgbaImage::new(OVERLAY_W, OVERLAY_H);
+    draw_overlay(&mut img, i);
     img
 }
 
-pub fn rgb(img: &RgbaImage, x: i32, y: i32) -> Rgb {
-    let p = img.get(x as u32, y as u32);
-    [p[0], p[1], p[2]]
+/// A logical rectangle, x0..x1 by y0..y1.
+#[derive(Clone, Copy, Debug)]
+pub struct R(pub f32, pub f32, pub f32, pub f32);
+
+impl R {
+    pub fn texels(self) -> impl Iterator<Item = (u32, u32)> {
+        let k = S as f32;
+        let x0 = (self.0 * k).floor().max(0.0) as u32;
+        let y0 = (self.1 * k).floor().max(0.0) as u32;
+        let x1 = ((self.2 * k).ceil() as u32).min(OVERLAY_W);
+        let y1 = ((self.3 * k).ceil() as u32).min(OVERLAY_H);
+        (y0..y1).flat_map(move |y| (x0..x1).map(move |x| (x, y)))
+    }
+
+    pub fn grow(self, m: f32) -> R {
+        R(self.0 - m, self.1 - m, self.2 + m, self.3 + m)
+    }
 }
 
-pub fn rgba(img: &RgbaImage, x: i32, y: i32) -> [u8; 4] {
-    img.get(x as u32, y as u32)
+pub const ALL: R = R(0.0, 0.0, W, H);
+pub const VIEW: R = R(0.0, 0.0, W, VIEW_H);
+pub const BAR: R = R(0.0, VIEW_H, W, H);
+
+pub fn lum(p: [u8; 4]) -> f32 {
+    0.299 * f32::from(p[0]) + 0.587 * f32::from(p[1]) + 0.114 * f32::from(p[2])
 }
 
-/// Pixels of colour `c` (opaque) inside the box.
-pub fn count_in(img: &RgbaImage, c: Rgb, x0: i32, y0: i32, w: i32, h: i32) -> usize {
-    let mut n = 0;
-    for y in y0..y0 + h {
-        for x in x0..x0 + w {
-            if rgba(img, x, y) == [c[0], c[1], c[2], 255] {
-                n += 1;
-            }
+/// Texels in `r` with any opacity.
+pub fn drawn(img: &RgbaImage, r: R) -> usize {
+    r.texels().filter(|&(x, y)| img.get(x, y)[3] > 0).count()
+}
+
+/// Texels in `r` matching `f`.
+pub fn count(img: &RgbaImage, r: R, f: impl Fn([u8; 4]) -> bool) -> usize {
+    r.texels().filter(|&(x, y)| f(img.get(x, y))).count()
+}
+
+/// Mean luminance of the drawn texels in `r` (0 if none).
+pub fn mean_lum(img: &RgbaImage, r: R) -> f32 {
+    let v: Vec<f32> = r.texels().map(|(x, y)| img.get(x, y)).filter(|p| p[3] > 0).map(lum).collect();
+    if v.is_empty() { 0.0 } else { v.iter().sum::<f32>() / v.len() as f32 }
+}
+
+/// Texels that differ between `a` and `b`, in `r`.
+pub fn changed(a: &RgbaImage, b: &RgbaImage, r: R) -> usize {
+    r.texels().filter(|&(x, y)| a.get(x, y) != b.get(x, y)).count()
+}
+
+/// The logical bounding box of the texels that differ between `a` and `b`, if any.
+pub fn diff_box(a: &RgbaImage, b: &RgbaImage) -> Option<R> {
+    let mut bx: Option<(u32, u32, u32, u32)> = None;
+    for (x, y) in ALL.texels() {
+        if a.get(x, y) != b.get(x, y) {
+            bx = Some(bx.map_or((x, y, x, y), |(x0, y0, x1, y1)| (x0.min(x), y0.min(y), x1.max(x), y1.max(y))));
         }
     }
-    n
+    let k = S as f32;
+    bx.map(|(x0, y0, x1, y1)| R(x0 as f32 / k, y0 as f32 / k, (x1 + 1) as f32 / k, (y1 + 1) as f32 / k))
 }
 
-pub fn count(img: &RgbaImage, c: Rgb) -> usize {
-    count_in(img, c, 0, 0, W, H)
+/// The logical bounding box of the drawn texels, if any.
+pub fn drawn_box(img: &RgbaImage) -> Option<R> {
+    diff_box(img, &RgbaImage::new(img.width, img.height))
 }
 
-/// The pixels of a box, row-major.
-pub fn region(img: &RgbaImage, x0: i32, y0: i32, w: i32, h: i32) -> Vec<[u8; 4]> {
-    let mut v = Vec::new();
-    for y in y0..y0 + h {
-        for x in x0..x0 + w {
-            v.push(rgba(img, x, y));
-        }
-    }
-    v
-}
-
-/// True if `s` at `scale` appears somewhere with every glyph pixel exactly `ink`.
-pub fn shows(img: &RgbaImage, s: &str, ink: Rgb, scale: i32) -> bool {
-    let mut probe = RgbaImage::new(OVERLAY_W, OVERLAY_H);
-    wolfs_overlay::font::draw_text(&mut probe, 0, 0, s, [1, 2, 3], scale, 1.0);
-    let mut offs = Vec::new();
-    for y in 0..H {
-        for x in 0..W {
-            if probe.get(x as u32, y as u32)[3] != 0 {
-                offs.push((x, y));
-            }
-        }
-    }
-    let (fx, fy) = offs[0];
-    let ink4 = [ink[0], ink[1], ink[2], 255];
-    for y in 0..H {
-        for x in 0..W {
-            if rgba(img, x, y) != ink4 {
-                continue;
-            }
-            let (ox, oy) = (x - fx, y - fy);
-            if offs.iter().all(|&(dx, dy)| {
-                let (px, py) = (ox + dx, oy + dy);
-                px >= 0 && py >= 0 && px < W && py < H && rgba(img, px, py) == ink4
-            }) {
-                return true;
-            }
-        }
-    }
-    false
+pub fn inside(inner: R, outer: R) -> bool {
+    inner.0 >= outer.0 && inner.1 >= outer.1 && inner.2 <= outer.2 && inner.3 <= outer.3
 }

@@ -31,6 +31,23 @@ fn hash(q: vec2<f32>) -> f32 {
 }
 
 
+// One overlay texel, premultiplied (the image holds straight alpha).
+fn overlay_texel(c: vec2<i32>) -> vec4<f32> {
+    let m = vec2<i32>(i32(p.d.x) - 1, i32(p.d.y) - 1);
+    let t = textureLoad(overlay, clamp(c, vec2<i32>(0, 0), m), 0);
+    return vec4<f32>(t.rgb * t.a, t.a);
+}
+
+// The overlay at a position in its own texels (centres at .5), bilinear, premultiplied.
+fn overlay_at(q: vec2<f32>) -> vec4<f32> {
+    let f = q - 0.5;
+    let i = vec2<i32>(floor(f));
+    let t = f - floor(f);
+    let a = mix(overlay_texel(i), overlay_texel(i + vec2<i32>(1, 0)), t.x);
+    let b = mix(overlay_texel(i + vec2<i32>(0, 1)), overlay_texel(i + vec2<i32>(1, 1)), t.x);
+    return mix(a, b, t.y);
+}
+
 fn load(c: vec2<i32>) -> vec4<f32> {
     let m = vec2<i32>(i32(p.size.x) - 1, i32(p.size.y) - 1);
     return textureLoad(scene, clamp(c, vec2<i32>(0, 0), m), 0);
@@ -136,8 +153,10 @@ fn fs_post(@builtin(position) frag: vec4<f32>) -> @location(0) vec4<f32> {
     }
 
     if (p.d.z > 0.5) {
-        let o = textureLoad(overlay, vec2<i32>(i32(px.x * p.d.x / tw), i32(px.y * p.d.y / th)), 0);
-        col = mix(col, o.rgb, o.a);
+        // The overlay is stretched over the whole target with bilinear filtering, done here by hand on
+        // premultiplied texels so transparent texels (colour 0) leave no dark fringe round drawn edges.
+        let o = overlay_at(px * vec2<f32>(p.d.x / tw, p.d.y / th));
+        col = o.rgb + col * (1.0 - o.a);
     }
     return vec4<f32>(to_target(col), 1.0);
 }
