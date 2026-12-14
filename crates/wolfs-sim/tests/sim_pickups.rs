@@ -33,7 +33,6 @@ fn pickup_events(ev: &[SimEvent]) -> Vec<SimEvent> {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn medkit_heals_and_caps() {
     let mut w = mkp(vec![at(PickupKind::Medkit, 0.0)], |l| l.health = 50);
     assert_eq!(pickup_events(&run_ev(&mut w, &idle(), 1)), vec![SimEvent::Pickup { kind: PickupKind::Medkit }]);
@@ -45,7 +44,6 @@ fn medkit_heals_and_caps() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn ration_heals_10() {
     let mut w = mkp(vec![at(PickupKind::Ration, 0.0)], |l| l.health = 50);
     run_ev(&mut w, &idle(), 1);
@@ -56,7 +54,6 @@ fn ration_heals_10() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn medkit_ignored_at_full_health() {
     let mut w = mkp(vec![at(PickupKind::Medkit, 0.0), at(PickupKind::Ration, 0.0)], |l| l.health = 100);
     assert!(pickup_events(&run_ev(&mut w, &idle(), 3)).is_empty());
@@ -65,7 +62,6 @@ fn medkit_ignored_at_full_health() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn level_ammo_gives_8_capped() {
     let mut w = mkp(vec![at(PickupKind::Ammo, 0.0)], |l| l.ammo = 10);
     assert_eq!(pickup_events(&run_ev(&mut w, &idle(), 1)), vec![SimEvent::Pickup { kind: PickupKind::Ammo }]);
@@ -76,7 +72,6 @@ fn level_ammo_gives_8_capped() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn ammo_drop_uses_its_amount() {
     let mut w = mkp(vec![], |l| l.ammo = 10);
     w.pickups.push(Pickup { kind: PickupKind::Ammo, pos: v2(1.5, 1.5), taken: false, amount: Some(ENEMY_AMMO_DROP) });
@@ -86,7 +81,6 @@ fn ammo_drop_uses_its_amount() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn ammo_ignored_at_max() {
     let mut w = mkp(vec![at(PickupKind::Ammo, 0.0)], |l| l.ammo = AMMO_MAX);
     assert!(pickup_events(&run_ev(&mut w, &idle(), 3)).is_empty());
@@ -95,7 +89,6 @@ fn ammo_ignored_at_max() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn weapon_pickup_selects_weapon() {
     let mut w = mkp(vec![at(PickupKind::Lmg, 0.0)], |l| l.ammo = 5);
     assert_eq!(pickup_events(&run_ev(&mut w, &idle(), 1)), vec![SimEvent::Pickup { kind: PickupKind::Lmg }]);
@@ -109,7 +102,6 @@ fn weapon_pickup_selects_weapon() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn new_weapon_selected_from_knife_after_dry_pool() {
     let mut w = mkp(vec![at(PickupKind::Hmg, 0.0)], |l| {
         l.ammo = 0;
@@ -121,7 +113,6 @@ fn new_weapon_selected_from_knife_after_dry_pool() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn weapon_pickup_drops_buffered_press() {
     let mut w = mkp(vec![at(PickupKind::Lmg, 0.0)], |_| {});
     w.player.fire_pending = true;
@@ -132,7 +123,6 @@ fn weapon_pickup_drops_buffered_press() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn owned_weapon_gives_ammo_only() {
     let mut w = mkp(vec![at(PickupKind::Lmg, 0.0)], |l| {
         l.ammo = 20;
@@ -146,7 +136,6 @@ fn owned_weapon_gives_ammo_only() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn owned_weapon_not_taken_at_max() {
     let mut w = mkp(vec![at(PickupKind::Hmg, 0.0)], |l| {
         l.ammo = AMMO_MAX;
@@ -159,7 +148,6 @@ fn owned_weapon_not_taken_at_max() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn new_weapon_taken_at_max() {
     let mut w = mkp(vec![at(PickupKind::Lmg, 0.0)], |l| l.ammo = AMMO_MAX);
     run_ev(&mut w, &idle(), 1);
@@ -169,7 +157,6 @@ fn new_weapon_taken_at_max() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn weapons_stay_in_slot_order() {
     let mut w = mkp(vec![at(PickupKind::Hmg, 0.0), at(PickupKind::Lmg, 0.3)], |_| {});
     run_ev(&mut w, &idle(), 1);
@@ -177,7 +164,6 @@ fn weapons_stay_in_slot_order() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn key_pickup_sets_key() {
     let mut w = mkp(vec![at(PickupKind::BrassKey, 0.0)], |_| {});
     assert_eq!(pickup_events(&run_ev(&mut w, &idle(), 1)), vec![SimEvent::Pickup { kind: PickupKind::BrassKey }]);
@@ -188,7 +174,6 @@ fn key_pickup_sets_key() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn reaches_half_a_tile() {
     let mut w = mkp(vec![at(PickupKind::BrassKey, 0.5), at(PickupKind::IronKey, 0.55)], |_| {});
     run_ev(&mut w, &idle(), 1);
@@ -196,7 +181,6 @@ fn reaches_half_a_tile() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn runs_after_movement() {
     let mut w = mkp(vec![at(PickupKind::Medkit, 0.53)], |l| l.health = 50);
     let ev = run_ev(&mut w, &forward(), 1);
@@ -205,7 +189,6 @@ fn runs_after_movement() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn pickup_taken_once() {
     let mut w = mkp(vec![at(PickupKind::Medkit, 0.0)], |l| l.health = 10);
     assert_eq!(pickup_events(&run_ev(&mut w, &idle(), 5)).len(), 1);
@@ -213,7 +196,6 @@ fn pickup_taken_once() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn no_pickups_while_dead() {
     let mut w = mkp(vec![at(PickupKind::Medkit, 0.0), at(PickupKind::BrassKey, 0.0)], |l| l.health = 50);
     w.status = Status::Dead;
@@ -238,7 +220,6 @@ fn cyc(d: i8) -> Command {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn cycle_next_wraps() {
     let mut w = mkc(&ALL, WeaponId::Knife, 20);
     let seen: Vec<_> = (0..4)
@@ -251,7 +232,6 @@ fn cycle_next_wraps() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn cycle_prev_wraps() {
     let mut w = mkc(&ALL, WeaponId::Knife, 20);
     let seen: Vec<_> = (0..4)
@@ -264,7 +244,6 @@ fn cycle_prev_wraps() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn cycle_skips_unowned() {
     let mut w = mkc(&[WeaponId::Knife, WeaponId::Pistol, WeaponId::Hmg], WeaponId::Pistol, 20);
     step(&mut w, &cyc(1));
@@ -278,7 +257,6 @@ fn cycle_skips_unowned() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn cycle_follows_slot_order() {
     let mut w = mkc(&[WeaponId::Hmg, WeaponId::Knife, WeaponId::Pistol], WeaponId::Knife, 20);
     step(&mut w, &cyc(1));
@@ -286,7 +264,6 @@ fn cycle_follows_slot_order() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn cycle_single_weapon() {
     let mut w = mkc(&[WeaponId::Knife], WeaponId::Knife, 20);
     step(&mut w, &cyc(1));
@@ -296,7 +273,6 @@ fn cycle_single_weapon() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn select_wins_over_cycle() {
     let mut w = mkc(&ALL, WeaponId::Knife, 20);
     step(&mut w, &Command { select: Some(WeaponId::Hmg), cycle: Some(1), ..idle() });
@@ -304,7 +280,6 @@ fn select_wins_over_cycle() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn cycle_refuses_empty_firearm_like_select() {
     let mut by_select = mkc(&[WeaponId::Knife, WeaponId::Pistol], WeaponId::Knife, 0);
     step(&mut by_select, &Command { select: Some(WeaponId::Pistol), ..idle() });
@@ -315,7 +290,6 @@ fn cycle_refuses_empty_firearm_like_select() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn cycle_switch_drops_buffered_press() {
     let mut w = mkc(&ALL, WeaponId::Pistol, 20);
     step(&mut w, &Command { fire: true, ..idle() });

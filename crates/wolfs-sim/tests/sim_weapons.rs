@@ -55,7 +55,6 @@ fn ticks_of(cd: f64) -> usize {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn pistol_consumes_ammo_and_respects_cooldown() {
     let n = ticks_of(weapon_spec(WeaponId::Pistol).cooldown);
     let mut w = mkd(vec![]);
@@ -72,7 +71,6 @@ fn pistol_consumes_ammo_and_respects_cooldown() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn pistol_fires_again_one_cooldown_later() {
     let n = ticks_of(weapon_spec(WeaponId::Pistol).cooldown);
     let mut w = mkd(vec![]);
@@ -82,7 +80,6 @@ fn pistol_fires_again_one_cooldown_later() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn pistol_does_not_autofire() {
     let mut w = mkd(vec![]);
     assert_eq!(shots(&run_ev(&mut w, &fire(), 60)).len(), 1);
@@ -90,7 +87,6 @@ fn pistol_does_not_autofire() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn auto_weapon_fires_while_held() {
     let mut w = mkw(vec![], &lo(50, &[WeaponId::Knife, WeaponId::Pistol, WeaponId::Lmg], WeaponId::Lmg), &CORRIDOR, 7);
     let ev = run_ev(&mut w, &fire(), 60);
@@ -102,7 +98,6 @@ fn auto_weapon_fires_while_held() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn hmg_keeps_14_per_second() {
     let mut w = mkw(vec![], &lo(99, &[WeaponId::Knife, WeaponId::Hmg], WeaponId::Hmg), &CORRIDOR, 7);
     assert_eq!(shots(&run_ev(&mut w, &fire(), 60)).len(), 14);
@@ -110,7 +105,6 @@ fn hmg_keeps_14_per_second() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn no_ammo_falls_back_to_knife() {
     let mut w = mkw(vec![], &lo(1, &[WeaponId::Knife, WeaponId::Pistol], WeaponId::Pistol), &CORRIDOR, 7);
     assert_eq!(shots(&run_ev(&mut w, &fire(), 1)).len(), 1);
@@ -123,7 +117,6 @@ fn no_ammo_falls_back_to_knife() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn selecting_empty_firearm_ignored() {
     let mut w = mkw(vec![], &lo(0, &[WeaponId::Knife, WeaponId::Pistol], WeaponId::Knife), &CORRIDOR, 7);
     run_ev(&mut w, &Command { select: Some(WeaponId::Pistol), ..idle() }, 1);
@@ -131,7 +124,6 @@ fn selecting_empty_firearm_ignored() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn backstab_kills_unalerted_enemy() {
     let mut w = mkw(vec![guard_at(3.5, Facing::E)], &knife(), &CORRIDOR, 7);
     w.player.pos = v2(2.6, 1.5);
@@ -145,7 +137,6 @@ fn backstab_kills_unalerted_enemy() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn backstab_works_on_patrol() {
     let mut w = mkw(vec![guard_at(3.5, Facing::E)], &knife(), &CORRIDOR, 7);
     w.enemies[0].state = AiState::Patrol;
@@ -155,7 +146,6 @@ fn backstab_works_on_patrol() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn knife_from_front_normal_damage() {
     let mut w = mkw(vec![guard_at(3.5, Facing::W)], &knife(), &CORRIDOR, 7);
     w.player.pos = v2(2.6, 1.5);
@@ -168,7 +158,6 @@ fn knife_from_front_normal_damage() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn knife_from_front_kills_in_two_or_three() {
     let cd = (weapon_spec(WeaponId::Knife).cooldown * 60.0).ceil() as usize;
     let mut seen = std::collections::BTreeSet::new();
@@ -199,7 +188,6 @@ fn knife_from_front_kills_in_two_or_three() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn alerted_enemy_not_backstabbable() {
     let mut w = mkw(vec![guard_at(3.5, Facing::E)], &knife(), &CORRIDOR, 7);
     w.enemies[0].state = AiState::Alerted;
@@ -212,7 +200,6 @@ fn alerted_enemy_not_backstabbable() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn knife_is_silent() {
     let mut w = mkw(vec![guard_at(3.5, Facing::W)], &knife(), &CORRIDOR, 7);
     w.player.pos = v2(2.6, 1.5);
@@ -225,7 +212,6 @@ fn knife_is_silent() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn knife_reaches_one_tile() {
     let mut w = mkw(vec![guard_at(3.5, Facing::W)], &knife(), &CORRIDOR, 7);
     w.player.pos = v2(2.1, 1.5);
@@ -233,7 +219,6 @@ fn knife_reaches_one_tile() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn knife_never_hits_lamps() {
     let mut w = mkw(vec![lamp_at(2.2, 1.5)], &knife(), &CORRIDOR, 7);
     let ev = run_ev(&mut w, &fire(), 1);
@@ -242,7 +227,6 @@ fn knife_never_hits_lamps() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn shot_breaks_lamp_only_without_enemy_hit() {
     let mut w = mkd(vec![guard_at(4.5, Facing::W), lamp_at(7.5, 1.5)]);
     let first = run_ev(&mut w, &fire(), 1);
@@ -259,7 +243,6 @@ fn shot_breaks_lamp_only_without_enemy_hit() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn select_unowned_ignored() {
     let mut w = mkd(vec![]);
     run_ev(&mut w, &Command { select: Some(WeaponId::Lmg), ..idle() }, 1);
@@ -271,7 +254,6 @@ fn select_unowned_ignored() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn damage_falls_off_with_distance() {
     let seed = 11;
     let dmg_at = |x: f64| -> (i32, f64) {
@@ -299,7 +281,6 @@ fn damage_falls_off_with_distance() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn lethal_hit_kills() {
     let mut w = mkd(vec![guard_at(4.5, Facing::W)]);
     w.enemies[0].health = 3;
@@ -311,7 +292,6 @@ fn lethal_hit_kills() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn last_shot_tick_records_knife() {
     let mut w = mkw(vec![], &knife(), &CORRIDOR, 7);
     assert!(w.player.last_shot_tick < -1000);
@@ -321,7 +301,6 @@ fn last_shot_tick_records_knife() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn last_shot_weapon_keeps_firearm() {
     let mut w = mkw(vec![], &lo(1, &[WeaponId::Knife, WeaponId::Pistol], WeaponId::Pistol), &CORRIDOR, 7);
     run_ev(&mut w, &fire(), 1);
@@ -330,7 +309,6 @@ fn last_shot_weapon_keeps_firearm() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn spread_is_deterministic() {
     let l = lo(99, &[WeaponId::Knife, WeaponId::Hmg], WeaponId::Hmg);
     let mut a = mkw(vec![], &l, &CORRIDOR, 7);
@@ -347,20 +325,17 @@ fn spread_is_deterministic() {
 const DOOR: [&str; 3] = ["#########", "#...D...#", "#########"];
 
 #[test]
-#[ignore = "needs ai"]
 fn hitscan_returns_range() {
     assert_eq!(hitscan(&mkd(vec![]), v2(1.5, 1.5), 0.0, 2.0), HitscanResult::Wall { dist: 2.0 });
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn hitscan_stops_at_wall() {
     let HitscanResult::Wall { dist } = hitscan(&mkd(vec![]), v2(1.5, 1.5), PI, 40.0) else { panic!() };
     assert_close(dist, 0.5, 2);
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn hitscan_door_plane() {
     let mut w = mkw(vec![guard_at(6.5, Facing::W)], &default_loadout(), &DOOR, 7);
     let HitscanResult::Wall { dist } = hitscan(&w, v2(1.5, 1.5), 0.0, 40.0) else { panic!() };
@@ -373,7 +348,6 @@ fn hitscan_door_plane() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn hitscan_nearest_living_enemy() {
     let mut w = mkd(vec![guard_at(6.5, Facing::W), guard_at(4.5, Facing::W)]);
     assert!(matches!(hitscan(&w, v2(1.5, 1.5), 0.0, 40.0), HitscanResult::Enemy { id: 1, .. }));
@@ -382,14 +356,12 @@ fn hitscan_nearest_living_enemy() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn hitscan_lamp_radius() {
     assert_eq!(hitscan(&mkd(vec![lamp_at(6.5, 1.57)]), v2(1.5, 1.5), 0.0, 40.0), HitscanResult::Lamp { id: 0 });
     assert!(matches!(hitscan(&mkd(vec![lamp_at(6.5, 1.59)]), v2(1.5, 1.5), 0.0, 40.0), HitscanResult::Wall { .. }));
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn hitscan_lamp_hidden_cases() {
     let grid = ["#########", "#...#...#", "#########"];
     assert!(matches!(
@@ -405,7 +377,6 @@ fn hitscan_lamp_hidden_cases() {
 // ---- click buffering ----
 
 #[test]
-#[ignore = "needs ai"]
 fn click_during_cooldown_buffered() {
     let n = ticks_of(weapon_spec(WeaponId::Pistol).cooldown);
     let mut w = mkd(vec![]);
@@ -420,7 +391,6 @@ fn click_during_cooldown_buffered() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn one_click_buffered_per_cooldown() {
     let n = ticks_of(weapon_spec(WeaponId::Pistol).cooldown);
     let mut w = mkd(vec![]);
@@ -432,7 +402,6 @@ fn one_click_buffered_per_cooldown() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn fire_pressed_fires_without_held() {
     let mut w = mkd(vec![]);
     assert_eq!(shots(&run_ev(&mut w, &press(), 1)).len(), 1);
@@ -444,7 +413,6 @@ fn fire_pressed_fires_without_held() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn pistol_four_per_second_when_clicked_fast() {
     let shot_ticks = |cmd_at: &dyn Fn(usize) -> Command| -> Vec<usize> {
         let mut w = mkd(vec![]);
@@ -455,7 +423,6 @@ fn pistol_four_per_second_when_clicked_fast() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn knife_swings_every_03s() {
     let mut w = mkw(vec![], &knife(), &CORRIDOR, 7);
     let mut swings = Vec::new();
@@ -469,7 +436,6 @@ fn knife_swings_every_03s() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn weapon_switch_clears_buffer() {
     let mut w = mkd(vec![]);
     run_ev(&mut w, &fire(), 1);

@@ -17,7 +17,6 @@ fn mkp(grid: &[&str], e: (f64, f64, Facing), player: (f64, f64)) -> World {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn sees_player_in_cone_with_los() {
     let mut w = mkp(&ROOM, (2.5, 2.5, Facing::E), (7.5, 2.5));
     assert!(can_see(&w, 0));
@@ -26,14 +25,12 @@ fn sees_player_in_cone_with_los() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn does_not_see_behind() {
     let w = mkp(&ROOM, (5.5, 2.5, Facing::E), (2.5, 2.5));
     assert!(!can_see(&w, 0));
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn cone_edge_is_view_half_angle() {
     assert!((VIEW_HALF_ANGLE - 60f64.to_radians()).abs() < 1e-12);
     let mut w = mkp(&ROOM, (2.5, 2.5, Facing::E), (0.0, 0.0));
@@ -49,7 +46,6 @@ fn cone_edge_is_view_half_angle() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn does_not_see_through_closed_door() {
     let mut w = mkp(&DOOR, (1.5, 1.5, Facing::E), (7.5, 1.5));
     assert!(!can_see(&w, 0));
@@ -60,7 +56,6 @@ fn does_not_see_through_closed_door() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn sees_through_open_door() {
     let mut w = mkp(&DOOR, (1.5, 1.5, Facing::E), (7.5, 1.5));
     w.doors[0].open = 1.0;
@@ -70,7 +65,6 @@ fn sees_through_open_door() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn walls_block_range_limits_dead_see_nothing() {
     let wall = mkp(&["#########", "#...#...#", "#########"], (1.5, 1.5, Facing::E), (7.5, 1.5));
     assert!(!can_see(&wall, 0));
@@ -87,7 +81,6 @@ fn walls_block_range_limits_dead_see_nothing() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn moving_pushwall_blocks_sight() {
     let mut w = mkp(&["#########", "#...P...#", "#########"], (1.5, 1.5, Facing::E), (7.5, 1.5));
     assert!(!can_see(&w, 0));
@@ -101,7 +94,6 @@ fn moving_pushwall_blocks_sight() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn los_does_not_slip_between_walls_touching_at_a_corner() {
     let w = mkp(&["######", "#..#.#", "#.#..#", "#....#", "######"], (1.5, 3.5, Facing::E), (1.5, 3.5));
     assert!(!line_of_sight(&w, v(2.5, 1.5), v(3.5, 2.5)));

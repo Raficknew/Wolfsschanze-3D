@@ -52,14 +52,12 @@ fn nmk(grid: &[&str], objects: Vec<LevelObject>, p: Vec2) -> World {
 // ---- noise ----
 
 #[test]
-#[ignore = "needs ai"]
 fn noise_reaches_same_room() {
     let w = nmk(&HALL, vec![guard(9.5, 1.5, Facing::E), guard(8.5, 3.5, Facing::E)], v2(1.0, 2.0));
     assert_eq!(propagate_noise(&w, w.player.pos, NOISE_MAX_DIST), vec![0, 1]);
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn noise_blocked_by_closed_door() {
     let mut w = nmk(&ROOMS, vec![guard(10.5, 2.5, Facing::E)], v2(1.0, 2.0));
     assert!(propagate_noise(&w, w.player.pos, NOISE_MAX_DIST).is_empty());
@@ -76,7 +74,6 @@ fn noise_blocked_by_closed_door() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn noise_passes_open_door() {
     let mut w = nmk(&ROOMS, vec![guard(10.5, 2.5, Facing::E)], v2(1.0, 2.0));
     w.doors[0].open = 1.0;
@@ -85,7 +82,6 @@ fn noise_passes_open_door() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn noise_limited_by_distance() {
     assert_eq!(NOISE_MAX_DIST, 20);
     let w = nmk(&LONG, vec![guard(21.5, 1.5, Facing::E), guard(22.5, 1.5, Facing::E)], v2(1.0, 1.0));
@@ -97,7 +93,6 @@ fn noise_limited_by_distance() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn noise_only_living_enemies() {
     let mut w = nmk(&HALL, vec![guard(9.5, 1.5, Facing::E), guard(5.5, 3.5, Facing::E)], v2(1.0, 2.0));
     w.enemies[0].state = AiState::Dead;
@@ -105,7 +100,6 @@ fn noise_only_living_enemies() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn knife_makes_no_noise() {
     let lo = Loadout { health: 100, ammo: 16, weapons: vec![WeaponId::Knife, WeaponId::Pistol], current: WeaponId::Knife };
     let mut w = mks(&HALL, vec![guard(9.5, 1.5, Facing::E)], v2(1.0, 2.0), &lo, 5);
@@ -116,7 +110,6 @@ fn knife_makes_no_noise() {
 }
 
 #[test]
-#[ignore = "needs ai (guard 0 must shoot)"]
 fn enemy_shots_make_no_noise() {
     let mut w = nmk(&LONG, vec![guard(6.5, 1.5, Facing::W), guard(20.5, 1.5, Facing::E)], v2(1.0, 1.0));
     w.player.god = true;
@@ -126,7 +119,6 @@ fn enemy_shots_make_no_noise() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn heard_guard_alerted_and_faces_shot() {
     let mut w = nmk(&HALL, vec![guard(6.5, 1.5, Facing::E)], v2(1.0, 2.0));
     let shot_pos = w.player.pos;
@@ -142,7 +134,6 @@ fn heard_guard_alerted_and_faces_shot() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn heard_dog_barks() {
     let mut w = nmk(&HALL, vec![enemy(EnemyKind::Dog, 9.5, 1.5, Facing::E)], v2(1.0, 2.0));
     w.player.angle = PI / 2.0;
@@ -152,7 +143,6 @@ fn heard_dog_barks() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn heard_enemy_alarms_partner() {
     let mut w = nmk(&ROOMS, vec![guard(5.5, 2.5, Facing::E), guard(7.5, 2.5, Facing::E)], v2(1.0, 2.0));
     assert_eq!(w.enemies[0].partner, Some(1));
@@ -167,7 +157,6 @@ fn heard_enemy_alarms_partner() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn chasing_enemy_learns_shot_position() {
     let mut w = nmk(&HALL, vec![guard(9.5, 1.5, Facing::E)], v2(1.0, 2.0));
     w.enemies[0].state = AiState::Chase;
@@ -181,7 +170,6 @@ fn chasing_enemy_learns_shot_position() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn records_every_shot_and_whether_heard() {
     let mut w = nmk(&ROOMS, vec![guard(10.5, 2.5, Facing::E)], v2(1.0, 2.0));
     w.player.angle = PI / 2.0;
@@ -199,7 +187,6 @@ fn records_every_shot_and_whether_heard() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn moving_pushwall_blocks_noise() {
     let mut w = nmk(&["##########", "#.P......#", "##########"], vec![guard(7.5, 1.5, Facing::E)], v2(1.0, 1.0));
     run_ev(&mut w, 1, &use_cmd());
@@ -224,7 +211,6 @@ fn amk(grid: &[&str], objects: Vec<LevelObject>, p: Vec2) -> World {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn burst_of_six_triggers_alarm() {
     assert_eq!(BURST_SHOTS, 6.0);
     assert_eq!(BURST_WINDOW, 3.0);
@@ -239,7 +225,6 @@ fn burst_of_six_triggers_alarm() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn spread_shots_do_not_trigger() {
     let mut w = amk(&AHALL, vec![guard(9.5, 1.5, Facing::E)], v2(1.0, 2.0));
     w.player.angle = PI / 2.0;
@@ -248,7 +233,6 @@ fn spread_shots_do_not_trigger() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn unheard_burst_does_not_trigger() {
     let mut w = amk(&ROOMS, vec![guard(10.5, 2.5, Facing::E)], v2(1.0, 2.0));
     w.player.angle = PI / 2.0;
@@ -257,7 +241,6 @@ fn unheard_burst_does_not_trigger() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn alarm_triggers_once() {
     let mut w = amk(&AHALL, vec![guard(9.5, 1.5, Facing::E)], v2(1.0, 2.0));
     w.player.angle = PI / 2.0;
@@ -278,7 +261,6 @@ fn big() -> Vec<String> {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn trigger_alarm_sends_to_search() {
     let g = big();
     let gr: Vec<&str> = g.iter().map(String::as_str).collect();
@@ -299,7 +281,6 @@ fn trigger_alarm_sends_to_search() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn trigger_alarm_keeps_fighting_states() {
     let g = big();
     let gr: Vec<&str> = g.iter().map(String::as_str).collect();
@@ -316,7 +297,6 @@ fn trigger_alarm_keeps_fighting_states() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn new_world_alarm_off() {
     let w = amk(&SWITCH_HALL, vec![guard(8.5, 1.5, Facing::W)], v2(1.0, 2.0));
     assert_eq!(w.alarm, AlarmState { active: false, tick: 0, locked: false });
@@ -326,7 +306,6 @@ fn new_world_alarm_off() {
 // ---- switch-off ----
 
 #[test]
-#[ignore = "needs ai"]
 fn use_turns_alarm_off() {
     let mut w = amk(&SWITCH_HALL, vec![], v2(10.0, 3.0));
     trigger_alarm(&mut w);
@@ -341,7 +320,6 @@ fn use_turns_alarm_off() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn use_with_alarm_off_does_nothing() {
     let mut w = amk(&SWITCH_HALL, vec![], v2(10.0, 3.0));
     assert!(run_ev(&mut w, 3, &use_cmd()).is_empty());
@@ -349,7 +327,6 @@ fn use_with_alarm_off_does_nothing() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn use_on_locked_alarm_does_nothing() {
     let mut w = amk(&SWITCH_HALL, vec![], v2(10.0, 3.0));
     assert!(!w.alarm.locked);
@@ -361,7 +338,6 @@ fn use_on_locked_alarm_does_nothing() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn switch_reach_like_a_door() {
     let mut far = amk(&SWITCH_HALL, vec![], v2(9.0, 3.0));
     trigger_alarm(&mut far);
@@ -375,7 +351,6 @@ fn switch_reach_like_a_door() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn old_shots_do_not_count_after_switch_off() {
     let mut w = amk(&SWITCH_CORRIDOR, vec![guard(15.5, 1.5, Facing::W)], v2(31.0, 1.0));
     trigger_alarm(&mut w);
@@ -401,7 +376,6 @@ fn old_shots_do_not_count_after_switch_off() {
 const CORNER: [&str; 6] = ["######", "#..###", "#..A##", "###.##", "###..#", "######"];
 
 #[test]
-#[ignore = "needs ai"]
 fn reaches_alarm_switch_reach_rules() {
     let west = v2(2.5, 2.5);
     let mut free = amk(&CORNER, vec![], v2(1.5, 1.5));
@@ -420,7 +394,6 @@ fn reaches_alarm_switch_reach_rules() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn reaches_alarm_switch_touch_reach_and_sight() {
     let west = v2(2.5, 2.5);
     let free = amk(&CORNER, vec![], v2(1.5, 1.5));
@@ -476,7 +449,6 @@ fn burst_thresholds_owner_tuned() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn lmg_16th_shot_triggers() {
     let mut w = bmk(&AHALL, vec![guard(9.5, 1.5, Facing::E)], WeaponId::Lmg);
     let first = hold(&mut w, 15);
@@ -489,7 +461,6 @@ fn lmg_16th_shot_triggers() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn hmg_24th_shot_triggers() {
     let mut w = bmk(&AHALL, vec![guard(9.5, 1.5, Facing::E)], WeaponId::Hmg);
     let first = hold(&mut w, 23);
@@ -501,7 +472,6 @@ fn hmg_24th_shot_triggers() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn mixed_fire_triggers_at_8th_lmg_shot() {
     let mut w = bmk(&AHALL, vec![guard(9.5, 1.5, Facing::E)], WeaponId::Pistol);
     assert_eq!(player_shots(&clicks(&mut w, 3, 16)), 3);
@@ -514,7 +484,6 @@ fn mixed_fire_triggers_at_8th_lmg_shot() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn short_lmg_bursts_over_window_do_not_trigger() {
     let mut w = bmk(&AHALL, vec![guard(9.5, 1.5, Facing::E)], WeaponId::Lmg);
     let mut ev = Vec::new();
@@ -528,7 +497,6 @@ fn short_lmg_bursts_over_window_do_not_trigger() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn unheard_hmg_burst_does_not_trigger() {
     let mut w = bmk(&ROOMS, vec![guard(10.5, 2.5, Facing::E)], WeaponId::Hmg);
     assert_eq!(alarms(&hold(&mut w, 30)), 0);
@@ -537,7 +505,6 @@ fn unheard_hmg_burst_does_not_trigger() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn records_burst_weight() {
     let mut w = bmk(&ROOMS, vec![guard(10.5, 2.5, Facing::E)], WeaponId::Pistol);
     run_ev(&mut w, 1, &fire());
@@ -556,7 +523,6 @@ fn records_burst_weight() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn hash_covers_burst_weight() {
     let mut a = bmk(&AHALL, vec![], WeaponId::Pistol);
     let mut b = bmk(&AHALL, vec![], WeaponId::Pistol);
@@ -566,7 +532,6 @@ fn hash_covers_burst_weight() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn threshold_sum_drift_still_triggers() {
     let mut w = bmk(&AHALL, vec![], WeaponId::Pistol);
     for _ in 0..21 {
@@ -619,7 +584,6 @@ fn simulate(seed: u32, cmds: &[Command]) -> World {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn same_seed_same_hash() {
     let cmds = random_commands(1000);
     let a = simulate(42, &cmds);
@@ -631,7 +595,6 @@ fn same_seed_same_hash() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn different_commands_different_hash() {
     let cmds = random_commands(200);
     let mut other = cmds.clone();
@@ -640,7 +603,6 @@ fn different_commands_different_hash() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn different_seed_different_rng() {
     let a = create_world(det_level(), 1, &default_loadout());
     let b = create_world(det_level(), 2, &default_loadout());
@@ -649,7 +611,6 @@ fn different_seed_different_rng() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn hash_covers_state_ignores_events() {
     let mut w = create_world(det_level(), 1, &default_loadout());
     let base = hash_world(&w);
@@ -672,7 +633,6 @@ fn hash_covers_state_ignores_events() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn hash_distinguishes_tiny_floats() {
     let mut w = create_world(det_level(), 1, &default_loadout());
     let base = hash_world(&w);

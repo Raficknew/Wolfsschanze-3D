@@ -56,7 +56,6 @@ fn gp(x: f64, y: f64, f: Facing, wps: &[(f64, f64)]) -> LevelObject {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn patrol_loops_waypoints() {
     let grid = ["##########", "#........#", "#........#", "##########", "#.########", "##########"];
     let mut w = mkf(&grid, vec![gp(2.5, 1.5, Facing::E, &[(7.2, 1.9), (7.5, 2.5), (2.5, 2.5)])], (1.0, 4.0), 3);
@@ -77,7 +76,6 @@ fn patrol_loops_waypoints() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn alert_propagates_to_partner() {
     let mut w = mkf(&HALL, vec![g(6.5, 2.5, Facing::W), g(7.5, 2.5, Facing::E), g(10.5, 1.5, Facing::E)], (1.0, 2.0), 3);
     assert_eq!(w.enemies[0].partner, Some(1));
@@ -96,7 +94,6 @@ fn alert_propagates_to_partner() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn reaction_delay_before_chase() {
     let mut w = mkf(&HALL, vec![g(9.5, 2.5, Facing::W)], (1.0, 2.0), 3);
     let ev = run(&mut w, 1);
@@ -119,7 +116,6 @@ fn reaction_delay_before_chase() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn pairs_partners_greedily_boss_never() {
     let grid = ["############", "#..........#", "#..........#", "#..........#", "#..........#", "############"];
     let w = mkf(
@@ -142,7 +138,6 @@ fn pairs_partners_greedily_boss_never() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn chase_holds_within_chase_hold_dist() {
     let mut w = mkf(&HALL, vec![g(9.5, 2.5, Facing::W)], (1.0, 2.0), 3);
     for _ in 0..60 * 6 + 30 {
@@ -153,7 +148,6 @@ fn chase_holds_within_chase_hold_dist() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn repaths_at_most_every_repath_interval() {
     let row = format!("#{}#", ".".repeat(28));
     let edge = "#".repeat(30);
@@ -182,7 +176,6 @@ const POCKET_HALL: [&str; 7] =
     ["############", "#..........#", "#..........#", "#..........#", "############", "#.##########", "############"];
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn loses_the_player_searches_then_stands() {
     let mut w = mkf(&POCKET_HALL, vec![g(9.5, 2.5, Facing::W)], (1.0, 2.0), 3);
     until_state(&mut w, AiState::Chase);
@@ -212,7 +205,6 @@ fn loses_the_player_searches_then_stands() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn a_searcher_that_sees_the_player_chases_without_a_new_alert() {
     let mut w = mkf(&POCKET_HALL, vec![g(9.5, 2.5, Facing::W)], (1.0, 2.0), 3);
     until_state(&mut w, AiState::Chase);
@@ -230,7 +222,6 @@ fn a_searcher_that_sees_the_player_chases_without_a_new_alert() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn opens_an_unlocked_door_and_waits() {
     let grid = ["##########", "#...#....#", "#...D....#", "#...#....#", "##########", "#.########", "##########"];
     let mut w = mkf(&grid, vec![gp(2.5, 2.5, Facing::E, &[(7.5, 2.5)])], (1.0, 5.0), 3);
@@ -249,7 +240,6 @@ fn opens_an_unlocked_door_and_waits() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn never_walks_through_a_locked_door() {
     let grid = ["##########", "#...#....#", "#...B....#", "#...#....#", "##########", "#.########", "##########"];
     let mut w = mkf(&grid, vec![gp(2.5, 2.5, Facing::E, &[(7.5, 2.5)])], (1.0, 5.0), 3);
@@ -260,7 +250,6 @@ fn never_walks_through_a_locked_door() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn is_deterministic_with_enemies_chasing() {
     let objects = vec![
         g(5.5, 1.5, Facing::W),
@@ -301,7 +290,6 @@ fn is_deterministic_with_enemies_chasing() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn two_chasers_in_a_one_tile_corridor_neither_overlap_nor_deadlock() {
     let grid = ["##################", "#...#########....#", "#................#", "#...#########....#", "##################"];
     let mut w = mkf(&grid, vec![g(13.5, 1.5, Facing::S), g(13.5, 3.5, Facing::N)], (1.0, 2.0), 3);
@@ -329,7 +317,6 @@ fn two_chasers_in_a_one_tile_corridor_neither_overlap_nor_deadlock() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn walk_distance_and_moved_flag() {
     let mut w = mkf(&HALL, vec![g(9.5, 2.5, Facing::W)], (1.0, 2.0), 3);
     assert_eq!(w.enemies[0].walk, 0.0);
@@ -350,7 +337,6 @@ fn closing_soon(w: &mut World) {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn chase_through_a_locked_door_that_closes_searches() {
     let mut w = mkf(&LOCKED, vec![g(1.5, 1.5, Facing::E)], (1.0, 3.0), 3);
     closing_soon(&mut w);
@@ -368,7 +354,6 @@ fn chase_through_a_locked_door_that_closes_searches() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn patrol_through_a_locked_door_that_closes_moves_on() {
     let mut w = mkf(&LOCKED, vec![gp(2.5, 1.5, Facing::E, &[(9.5, 1.5), (1.5, 1.5)])], (1.0, 3.0), 3);
     closing_soon(&mut w);
@@ -379,7 +364,6 @@ fn patrol_through_a_locked_door_that_closes_moves_on() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn a_pushwall_coming_to_rest_on_the_path_is_walked_round() {
     let grid = ["##########", "#........#", "#.######.#", "#........#", "##########", "#.########", "##########"];
     let mut w = mkf(&grid, vec![gp(1.5, 1.5, Facing::E, &[(8.5, 1.5)])], (1.0, 5.0), 3);
@@ -391,7 +375,6 @@ fn a_pushwall_coming_to_rest_on_the_path_is_walked_round() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn an_old_jam_does_not_freeze_a_patrol() {
     let grid = ["############", "#..........#", "############", "#.##########", "############"];
     let mut w = mkf(&grid, vec![g(5.5, 1.5, Facing::E), g(2.5, 1.5, Facing::E)], (1.0, 3.0), 3);
@@ -414,7 +397,6 @@ fn an_old_jam_does_not_freeze_a_patrol() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn alerted_enemy_keeps_facing_the_player() {
     let mut w = mkf(&HALL, vec![g(9.5, 2.5, Facing::W)], (1.0, 2.0), 3);
     run(&mut w, 1);
@@ -465,7 +447,6 @@ fn run_patrols(w: &mut World, ticks: usize, mut on_tick: impl FnMut(&World, usiz
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn head_on_patrols_the_higher_id_turns_round() {
     let mut w = room_patrols();
     assert_eq!(w.enemies[0].patrol_dir, 1);
@@ -489,7 +470,6 @@ fn head_on_patrols_the_higher_id_turns_round() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn head_on_corridor_patrols_are_deterministic() {
     let sim = || {
         let mut w = room_patrols();
@@ -500,7 +480,6 @@ fn head_on_corridor_patrols_are_deterministic() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn patrols_in_a_closed_corridor_never_deadlock() {
     let grid = ["################", "#..............#", "################", "#.##############", "################"];
     let mut w = mkf(
@@ -522,7 +501,6 @@ fn patrols_in_a_closed_corridor_never_deadlock() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn three_crossing_patrols_never_stand_still_long() {
     let mut w = mkf(
         &ROOMS,
@@ -548,7 +526,6 @@ fn three_crossing_patrols_never_stand_still_long() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn patrols_knotted_at_a_room_mouth_get_moving_again() {
     let mut w = mkf(
         &ROOMS,
@@ -605,7 +582,6 @@ fn patrols_knotted_at_a_room_mouth_get_moving_again() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn dropping_the_path_at_a_closed_locked_door_clears_the_jam() {
     let mut w = mkf(&LOCKED, vec![gp(4.5, 1.5, Facing::E, &[(9.5, 1.5)]), g(1.5, 1.5, Facing::W)], (1.0, 3.0), 3);
     {
@@ -631,7 +607,6 @@ fn dropping_the_path_at_a_closed_locked_door_clears_the_jam() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn an_alerted_enemy_turns_only_with_line_of_sight() {
     let grid = ["############", "#..........#", "#..........#", "#....##....#", "#..........#", "############"];
     let mut w = mkf(&grid, vec![g(9.5, 1.5, Facing::W)], (1.0, 1.0), 3);

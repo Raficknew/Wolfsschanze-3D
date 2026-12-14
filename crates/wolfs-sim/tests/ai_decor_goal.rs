@@ -58,7 +58,6 @@ const SOUTH: Vec2 = Vec2::new(4.5, 5.5);
 const EAST: Vec2 = Vec2::new(7.5, 1.5);
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn find_path_ends_in_the_decor_tile_when_it_is_the_goal() {
     let w = mkd(EnemyKind::Guard, None, SOUTH, Facing::N);
     let path = find_path(&w, SOUTH, BESIDE, MAX_PATH_NODES, None, None).expect("path");
@@ -71,7 +70,6 @@ fn find_path_ends_in_the_decor_tile_when_it_is_the_goal() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn a_dog_bites_a_player_in_front_of_a_table() {
     for (at, facing) in [(SOUTH, Facing::N), (EAST, Facing::W)] {
         let mut w = mkd(EnemyKind::Dog, Some(BESIDE), at, facing);
@@ -91,7 +89,6 @@ fn a_dog_bites_a_player_in_front_of_a_table() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn a_guard_still_attacks_a_player_there() {
     let mut w = mkd(EnemyKind::Guard, Some(BESIDE), SOUTH, Facing::N);
     let mut attacked = false;
@@ -125,14 +122,12 @@ fn alarm_walk(at: Vec2) -> World {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn alarm_search_walks_up_to_the_decor_then_wanders() {
     let w = alarm_walk(SOUTH);
     assert!(dist(w.enemies[0].pos, AT_FACE) < 1e-6);
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn from_the_side_the_walk_ends_at_the_footprint() {
     let w = alarm_walk(EAST);
     assert_eq!(w.enemies[0].pos.x.floor(), 5.0);
@@ -158,14 +153,12 @@ fn blind_chase(at: Vec2) -> World {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn a_blind_chase_to_a_decor_tile_ends_in_a_search() {
     let w = blind_chase(SOUTH);
     assert!(dist(w.enemies[0].pos, AT_FACE) < 1e-6);
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn the_same_chase_from_the_side_ends_in_a_search() {
     let w = blind_chase(EAST);
     assert_eq!(w.enemies[0].pos.x.floor(), 5.0);
@@ -194,14 +187,12 @@ fn bite_time(decor_obj: LevelObject, player: Vec2, dog: Vec2, facing: Facing) ->
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn a_dog_from_the_west_bites_at_the_far_end_of_a_table() {
     let (t, d) = bite_time(table(), v(4.95, 1.95), v(1.5, 1.5), Facing::E);
     assert!(t > 0 && d <= 0.9 + 1e-9);
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn a_dog_from_the_west_bites_at_the_far_end_of_a_bunk() {
     let bunk =
         LevelObject::Decor(DecorObject { sprite: DecorSprite::Bunk, x: 4.5, y: 3.5, solid: true, facing: Some(Facing::N) });
@@ -210,7 +201,6 @@ fn a_dog_from_the_west_bites_at_the_far_end_of_a_bunk() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn a_dog_from_the_north_bites_in_the_south_strip_of_a_barrel_tile() {
     let (t, d) = bite_time(decor(DecorSprite::Barrel, 4.5, 3.5, true), v(4.5, 3.93), v(4.5, 1.5), Facing::S);
     assert!(t > 0 && d <= 0.9 + 1e-9);

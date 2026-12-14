@@ -114,7 +114,6 @@ fn target(w: &World, i: usize) -> Option<Vec2> {
 const BIG: f64 = 1e9;
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn flank_goes_to_the_far_side_from_the_partner() {
     let seen = v(7.5, 5.5);
     let flank = |partner: Vec2| -> (Vec2, Option<Vec2>) {
@@ -136,7 +135,6 @@ fn flank_goes_to_the_far_side_from_the_partner() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn flank_of_a_lone_or_widowed_enemy() {
     let seen = v(7.5, 5.5);
     let mut lone = mk_room(vec![gd(2.5, 5.5, Facing::E)], (1.5, 11.5));
@@ -155,7 +153,6 @@ fn flank_of_a_lone_or_widowed_enemy() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn flank_without_candidate_is_push_without_last_seen_dropped() {
     let mut w = mka(&POCKET_HALL, vec![gd(4.5, 2.5, Facing::E)], (1.5, 5.5));
     fight(&mut w, 0, v(2.5, 5.5), BIG);
@@ -175,7 +172,6 @@ fn flank_without_candidate_is_push_without_last_seen_dropped() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn ambush_waits_beside_the_nearest_unlocked_door() {
     let mut w = mka(&DOORS, vec![gd(2.5, 5.5, Facing::E)], (1.5, 10.5));
     fight(&mut w, 0, v(9.5, 8.5), BIG);
@@ -193,7 +189,6 @@ fn ambush_waits_beside_the_nearest_unlocked_door() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn ambush_ignores_a_locked_door_and_takes_one_tile_when_two_is_taken() {
     let mut w = mka(&DOORS, vec![gd(2.5, 4.5, Facing::E)], (1.5, 10.5));
     let brass = w.doors.iter().position(|d| d.lock == Lock::Brass).unwrap();
@@ -215,7 +210,6 @@ fn ambush_ignores_a_locked_door_and_takes_one_tile_when_two_is_taken() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn ambush_with_no_door_is_dropped() {
     let make = || {
         let mut w = mka(&POCKET_HALL, vec![gd(2.5, 2.5, Facing::E)], (1.5, 5.5));
@@ -236,7 +230,6 @@ fn ambush_with_no_door_is_dropped() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn ambush_ends_on_sight_of_the_player() {
     let make = || {
         let mut w = mka(&DOORS, vec![gd(2.5, 5.5, Facing::E)], (4.5, 3.5));
@@ -275,7 +268,6 @@ fn ambush_ends_on_sight_of_the_player() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn an_unreachable_flank_or_ambush_target_falls_back_to_vanilla() {
     for k in [OrderId::Flank, OrderId::Ambush] {
         let make = || {
@@ -299,7 +291,6 @@ fn an_unreachable_flank_or_ambush_target_falls_back_to_vanilla() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn pair_members_ambushing_one_door_wait_on_different_tiles() {
     let mut w = mka(&DOORS, vec![gd(2.5, 5.5, Facing::W), gd(2.5, 4.5, Facing::W)], (1.5, 10.5));
     pair(&mut w, 0, 1);
@@ -316,7 +307,6 @@ fn pair_members_ambushing_one_door_wait_on_different_tiles() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn ambush_at_a_door_in_a_horizontal_wall_waits_along_y() {
     let mut n = mka(&WALL_DOOR, vec![gd(5.5, 2.5, Facing::W)], (1.5, 9.5));
     fight(&mut n, 0, v(5.5, 6.5), BIG);
@@ -336,7 +326,6 @@ fn ambush_at_a_door_in_a_horizontal_wall_waits_along_y() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn targets_do_not_depend_on_the_unseen_player() {
     let flank_with = |player: (f64, f64)| {
         let w = mk_room(vec![gd(2.5, 5.5, Facing::W)], player);

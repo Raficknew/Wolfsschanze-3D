@@ -37,7 +37,6 @@ fn cost(from: Vec2, path: &[Vec2]) -> f64 {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn path_around_wall() {
     let w = mk(&["#######", "#.....#", "####..#", "#.....#", "#######"], vec![]);
     let from = v(1.5, 1.5);
@@ -48,14 +47,12 @@ fn path_around_wall() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn uses_diagonals_in_open_space() {
     let w = mk(&["######", "#....#", "#....#", "#....#", "#....#", "######"], vec![]);
     assert_eq!(fp(&w, v(1.5, 1.5), v(4.5, 4.5)), Some(vec![v(2.5, 2.5), v(3.5, 3.5), v(4.5, 4.5)]));
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn no_path_through_locked_door() {
     let w = mk(&["#########", "#...B...#", "#########"], vec![]);
     assert_eq!(fp(&w, v(1.5, 1.5), v(7.5, 1.5)), None);
@@ -65,7 +62,6 @@ fn no_path_through_locked_door() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn locked_door_open_enough_is_passable() {
     let mut w = mk(&["#########", "#...B...#", "#########"], vec![]);
     w.doors[0].open = DOOR_PASSABLE_OPEN;
@@ -74,7 +70,6 @@ fn locked_door_open_enough_is_passable() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn unlocked_closed_door_is_passable_for_planning() {
     let w = mk(&["#########", "#...D...#", "#########"], vec![]);
     let path = fp(&w, v(1.5, 1.5), v(7.5, 1.5)).expect("path");
@@ -83,7 +78,6 @@ fn unlocked_closed_door_is_passable_for_planning() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn no_corner_cutting() {
     let w = mk(&["#####", "#...#", "#.#.#", "#...#", "#####"], vec![]);
     let from = v(1.5, 1.5);
@@ -103,14 +97,12 @@ fn no_corner_cutting() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn solid_decor_is_not_walkable() {
     let w = mk(&["#######", "#.....#", "#######"], vec![decor(DecorSprite::Barrel, 3.5, 1.5, true)]);
     assert_eq!(fp(&w, v(1.5, 1.5), v(5.5, 1.5)), None);
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn empty_path_inside_goal_tile_and_none_for_solid_goal() {
     let w = mk(&["#####", "#...#", "#####"], vec![]);
     assert_eq!(fp(&w, v(1.2, 1.7), v(1.5, 1.5)), Some(vec![]));
@@ -118,7 +110,6 @@ fn empty_path_inside_goal_tile_and_none_for_solid_goal() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn gives_up_after_max_nodes() {
     assert_eq!(MAX_PATH_NODES, 2000);
     let size = 60;
@@ -142,7 +133,6 @@ fn gives_up_after_max_nodes() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn avoid_marks_one_extra_tile_as_blocked() {
     let w = mk(&["#######", "#.....#", "#.....#", "#######"], vec![]);
     let path = find_path(&w, v(1.5, 1.5), v(5.5, 1.5), MAX_PATH_NODES, Some((3, 1)), None).expect("path");
@@ -150,14 +140,12 @@ fn avoid_marks_one_extra_tile_as_blocked() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn is_deterministic() {
     let w = mk(&["#########", "#.......#", "#.......#", "#.......#", "#########"], vec![]);
     assert_eq!(fp(&w, v(1.5, 1.5), v(7.5, 3.5)), fp(&w, v(1.5, 1.5), v(7.5, 3.5)));
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn optional_tile_filter() {
     let w = mk(&["#######", "#.....#", "#.###.#", "#.....#", "#######"], vec![]);
     let from = v(1.5, 1.5);

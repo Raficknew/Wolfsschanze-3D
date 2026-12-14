@@ -111,12 +111,14 @@ impl Rng {
 // The simulation was written against JavaScript's Math. These match it, so a run here takes the same path as one in
 // the browser build of the TypeScript original (the port is checked against it tick by tick).
 
+/// `Math.sin` as V8 computes it (fdlibm).
 pub fn sin(x: f64) -> f64 {
-    libm::sin(x)
+    fdlibm::sin(x)
 }
 
+/// `Math.cos` as V8 computes it (fdlibm).
 pub fn cos(x: f64) -> f64 {
-    libm::cos(x)
+    fdlibm::cos(x)
 }
 
 pub fn atan2(y: f64, x: f64) -> f64 {
@@ -165,6 +167,170 @@ pub fn js_sign(x: f64) -> f64 {
     }
 }
 
+/// Port of fdlibm's sin and cos as V8 ships them (src/base/ieee754.cc). musl's versions, which the `libm` crate
+/// follows, use a different cosine kernel and differ from V8 in the last bit for some angles.
+mod fdlibm {
+    #[inline]
+    fn hi(x: f64) -> i32 {
+        (x.to_bits() >> 32) as u32 as i32
+    }
+
+    const HALF: f64 = 5.00000000000000000000e-01;
+    const S1: f64 = -1.66666666666666324348e-01;
+    const S2: f64 = 8.33333333332248946124e-03;
+    const S3: f64 = -1.98412698298579493134e-04;
+    const S4: f64 = 2.75573137070700676789e-06;
+    const S5: f64 = -2.50507602534068634195e-08;
+    const S6: f64 = 1.58969099521155010221e-10;
+
+    fn kernel_sin(x: f64, y: f64, iy: i32) -> f64 {
+        let ix = hi(x) & 0x7fff_ffff;
+        if ix < 0x3e40_0000 && x as i32 == 0 {
+            return x;
+        }
+        let z = x * x;
+        let v = z * x;
+        let r = S2 + z * (S3 + z * (S4 + z * (S5 + z * S6)));
+        if iy == 0 { x + v * (S1 + z * r) } else { x - ((z * (HALF * y - v * r) - y) - v * S1) }
+    }
+
+    const C1: f64 = 4.16666666666666019037e-02;
+    const C2: f64 = -1.38888888888741095749e-03;
+    const C3: f64 = 2.48015872894767294178e-05;
+    const C4: f64 = -2.75573143513906633035e-07;
+    const C5: f64 = 2.08757232129817482790e-09;
+    const C6: f64 = -1.13596475577881948265e-11;
+
+    fn kernel_cos(x: f64, y: f64) -> f64 {
+        let ix = hi(x) & 0x7fff_ffff;
+        if ix < 0x3e40_0000 && x as i32 == 0 {
+            return 1.0;
+        }
+        let z = x * x;
+        let r = z * (C1 + z * (C2 + z * (C3 + z * (C4 + z * (C5 + z * C6)))));
+        if ix < 0x3fd3_3333 {
+            1.0 - (0.5 * z - (z * r - x * y))
+        } else {
+            let qx = if ix > 0x3fe9_0000 { 0.28125 } else { f64::from_bits(((ix - 0x0020_0000) as u32 as u64) << 32) };
+            let hz = 0.5 * z - qx;
+            let a = 1.0 - qx;
+            a - (hz - (z * r - x * y))
+        }
+    }
+
+    const INVPIO2: f64 = 6.36619772367581382433e-01;
+    const PIO2_1: f64 = 1.57079632673412561417e+00;
+    const PIO2_1T: f64 = 6.07710050650619224932e-11;
+    const PIO2_2: f64 = 6.07710050630396597660e-11;
+    const PIO2_2T: f64 = 2.02226624879595063154e-21;
+    const PIO2_3: f64 = 2.02226624871116645580e-21;
+    const PIO2_3T: f64 = 8.47842766036889956997e-32;
+
+    /// x reduced by n * pi/2 into (y0 + y1); `None` for |x| beyond the medium range (never reached by game angles).
+    fn rem_pio2(x: f64) -> Option<(i32, f64, f64)> {
+        let hx = hi(x);
+        let ix = hx & 0x7fff_ffff;
+        if ix <= 0x3fe9_21fb {
+            return Some((0, x, 0.0));
+        }
+        if ix < 0x4002_d97c {
+            if hx > 0 {
+                let mut z = x - PIO2_1;
+                let (y0, y1);
+                if ix != 0x3ff9_21fb {
+                    y0 = z - PIO2_1T;
+                    y1 = (z - y0) - PIO2_1T;
+                } else {
+                    z -= PIO2_2;
+                    y0 = z - PIO2_2T;
+                    y1 = (z - y0) - PIO2_2T;
+                }
+                return Some((1, y0, y1));
+            }
+            let mut z = x + PIO2_1;
+            let (y0, y1);
+            if ix != 0x3ff9_21fb {
+                y0 = z + PIO2_1T;
+                y1 = (z - y0) + PIO2_1T;
+            } else {
+                z += PIO2_2;
+                y0 = z + PIO2_2T;
+                y1 = (z - y0) + PIO2_2T;
+            }
+            return Some((-1, y0, y1));
+        }
+        if ix > 0x4139_21fb {
+            return None;
+        }
+        let t = x.abs();
+        let n = (t * INVPIO2 + HALF) as i32;
+        let fn_ = f64::from(n);
+        let mut r = t - fn_ * PIO2_1;
+        let mut w = fn_ * PIO2_1T;
+        // fdlibm's npio2_hw[n - 1] is the high word of n * pi/2.
+        let npio2_hw = |n: i32| hi(f64::from(n) * std::f64::consts::FRAC_PI_2);
+        let mut y0;
+        if n < 32 && ix != npio2_hw(n) {
+            y0 = r - w;
+        } else {
+            let j = ix >> 20;
+            y0 = r - w;
+            let i = j - ((hi(y0) >> 20) & 0x7ff);
+            if i > 16 {
+                let t = r;
+                w = fn_ * PIO2_2;
+                r = t - w;
+                w = fn_ * PIO2_2T - ((t - r) - w);
+                y0 = r - w;
+                let i = j - ((hi(y0) >> 20) & 0x7ff);
+                if i > 49 {
+                    let t = r;
+                    w = fn_ * PIO2_3;
+                    r = t - w;
+                    w = fn_ * PIO2_3T - ((t - r) - w);
+                    y0 = r - w;
+                }
+            }
+        }
+        let y1 = (r - y0) - w;
+        if hx < 0 { Some((-n, -y0, -y1)) } else { Some((n, y0, y1)) }
+    }
+
+    pub fn sin(x: f64) -> f64 {
+        let ix = hi(x) & 0x7fff_ffff;
+        if ix <= 0x3fe9_21fb {
+            return kernel_sin(x, 0.0, 0);
+        }
+        if ix >= 0x7ff0_0000 {
+            return x - x;
+        }
+        let Some((n, y0, y1)) = rem_pio2(x) else { return libm::sin(x) };
+        match n & 3 {
+            0 => kernel_sin(y0, y1, 1),
+            1 => kernel_cos(y0, y1),
+            2 => -kernel_sin(y0, y1, 1),
+            _ => -kernel_cos(y0, y1),
+        }
+    }
+
+    pub fn cos(x: f64) -> f64 {
+        let ix = hi(x) & 0x7fff_ffff;
+        if ix <= 0x3fe9_21fb {
+            return kernel_cos(x, 0.0);
+        }
+        if ix >= 0x7ff0_0000 {
+            return x - x;
+        }
+        let Some((n, y0, y1)) = rem_pio2(x) else { return libm::cos(x) };
+        match n & 3 {
+            0 => kernel_cos(y0, y1),
+            1 => -kernel_sin(y0, y1, 1),
+            2 => -kernel_cos(y0, y1),
+            _ => kernel_sin(y0, y1, 1),
+        }
+    }
+}
+
 /// Integer part of `floor(v)` as a tile coordinate.
 #[inline]
 pub fn fl(v: f64) -> i32 {
@@ -181,6 +347,17 @@ mod tests {
         let mut r = Rng::new(1);
         let got: Vec<f64> = (0..3).map(|_| r.next()).collect();
         assert_eq!(got, vec![0.6270739405881613, 0.002735721180215478, 0.5274470399599522]);
+    }
+
+    #[test]
+    fn trig_matches_v8_where_musl_differs() {
+        // Math.cos and Math.sin in V8 (Node 22) for these angles; libm/musl give one ulp more or less.
+        let x = f64::from_bits(0xbfe7_a4be_46bc_28f6);
+        assert_eq!(cos(x).to_bits(), 0x3fe7_a7d3_7e7e_35ee);
+        assert_eq!(sin(x).to_bits(), 0xbfe5_8cde_3bee_44c2);
+        let x = f64::from_bits(0xbff2_26f9_161c_ccd1);
+        assert_eq!(sin(x).to_bits(), 0xbfed_00a6_4728_a640);
+        assert_eq!(cos(x).to_bits(), 0x3fdb_0b6c_0fed_da1c);
     }
 
     #[test]

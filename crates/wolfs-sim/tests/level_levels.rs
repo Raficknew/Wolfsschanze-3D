@@ -262,7 +262,6 @@ fn level_1_has_the_brass_key_a_brass_door_and_the_lmg() {
 }
 
 #[test]
-#[ignore = "needs sim-core and ai"]
 fn level_1_barracks_pair_one_sees_the_player_at_the_door() {
     use wolfs_sim::sim::ai::perception::can_see;
     use wolfs_sim::sim::{ActorKind, DoorState, create_world, default_loadout};
@@ -282,7 +281,6 @@ fn level_1_barracks_pair_one_sees_the_player_at_the_door() {
 }
 
 #[test]
-#[ignore = "needs sim-core and ai"]
 fn level_1_has_4_alert_pairs() {
     use wolfs_sim::sim::{ActorKind, create_world, default_loadout};
     let world = create_world(Rc::new(lvl()), 1, &default_loadout());

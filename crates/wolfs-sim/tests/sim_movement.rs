@@ -11,7 +11,6 @@ use wolfs_sim::sim::*;
 const BIG: [&str; 8] = ["###########", "#.........#", "#.........#", "#.........#", "#.........#", "#.........#", "#.........#", "###########"];
 
 #[test]
-#[ignore = "needs ai"]
 fn create_world_places_player_at_tile_centre() {
     let w = create_world(room(&BIG, 3.0, 2.0, vec![], Facing::S), 1, &default_loadout());
     assert_eq!(w.player.pos, v2(3.5, 2.5));
@@ -21,7 +20,6 @@ fn create_world_places_player_at_tile_centre() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn create_world_copies_loadout() {
     let lo = default_loadout();
     let mut w = create_world(room(&BIG, 1.0, 1.0, vec![], Facing::E), 1, &lo);
@@ -30,7 +28,6 @@ fn create_world_copies_loadout() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn create_world_builds_everything() {
     let objects = vec![
         guard(1.5, 1.5, Facing::W),
@@ -55,7 +52,6 @@ fn create_world_builds_everything() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn moves_forward_at_player_speed() {
     let mut w = mk(&BIG, 1.0, 3.0, vec![]);
     let x0 = w.player.pos.x;
@@ -66,7 +62,6 @@ fn moves_forward_at_player_speed() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn strafe_is_perpendicular() {
     let mut w = mk(&BIG, 3.0, 1.0, vec![]);
     run(&mut w, &Command { strafe: 1, ..idle() }, 30);
@@ -75,7 +70,6 @@ fn strafe_is_perpendicular() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn diagonal_is_not_faster() {
     let mut w = mk(&BIG, 2.0, 2.0, vec![]);
     run(&mut w, &Command { forward: 1, strafe: 1, ..idle() }, 30);
@@ -83,7 +77,6 @@ fn diagonal_is_not_faster() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn turn_is_added_and_normalized() {
     let mut w = create_world(room(&BIG, 2.0, 2.0, vec![], Facing::W), 1, &default_loadout());
     step(&mut w, &Command { turn: 0.5, ..idle() });
@@ -91,7 +84,6 @@ fn turn_is_added_and_normalized() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn slides_along_wall() {
     let mut w = mk(&BIG, 9.0, 2.0, vec![]);
     w.player.angle = PI / 4.0;
@@ -102,7 +94,6 @@ fn slides_along_wall() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn stops_exactly_at_wall_face() {
     let mut w = mk(&BIG, 1.0, 3.0, vec![]);
     run(&mut w, &forward(), 200);
@@ -111,7 +102,6 @@ fn stops_exactly_at_wall_face() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn fast_movement_never_enters_wall() {
     let mut w = mk(&BIG, 5.0, 3.0, vec![]);
     w.player.angle = PI / 4.0;
@@ -127,7 +117,6 @@ fn fast_movement_never_enters_wall() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn large_displacement_uses_substeps() {
     let mut w = mk(&BIG, 8.0, 3.0, vec![]);
     move_player_by(&mut w, 1.5, 0.0);
@@ -139,7 +128,6 @@ fn large_displacement_uses_substeps() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn slides_past_convex_corner() {
     let grid = ["###########", "#.........#", "#.........#", "#.........#", "#....#....#", "#.........#", "#.........#", "#.........#", "###########"];
     for a in [0.75, 0.785, 0.82_f64] {
@@ -153,7 +141,6 @@ fn slides_past_convex_corner() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn overlapping_closed_door_moving_away() {
     let g = ["#####", "#.D.#", "#####"];
     let mut east = mk(&g, 1.0, 1.0, vec![]);
@@ -169,7 +156,6 @@ fn overlapping_closed_door_moving_away() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn overlapping_wall_moving_in_does_not_advance() {
     let g = ["#####", "#.#.#", "#####"];
     let mut west = mk(&g, 1.0, 1.0, vec![]);
@@ -183,7 +169,6 @@ fn overlapping_wall_moving_in_does_not_advance() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn door_blocks_until_open_09() {
     let mut w = mk(&["#####", "#.D.#", "#####"], 1.0, 1.0, vec![]);
     run(&mut w, &forward(), 60);
@@ -197,7 +182,6 @@ fn door_blocks_until_open_09() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn solid_decor_blocks_non_solid_does_not() {
     let g = ["#######", "#.....#", "#######"];
     let mut solid = mk(&g, 1.0, 1.0, vec![decor(DecorSprite::Barrel, 3.5, 1.5, None)]);
@@ -210,7 +194,6 @@ fn solid_decor_blocks_non_solid_does_not() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn step_does_nothing_when_not_playing() {
     let mut w = mk(&BIG, 1.0, 3.0, vec![]);
     w.status = Status::Dead;
@@ -221,7 +204,6 @@ fn step_does_nothing_when_not_playing() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn take_events_drains() {
     let mut w = mk(&BIG, 1.0, 3.0, vec![]);
     w.events.push(SimEvent::Alarm);

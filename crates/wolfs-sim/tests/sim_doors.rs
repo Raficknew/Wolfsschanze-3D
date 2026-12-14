@@ -19,7 +19,6 @@ fn corridor(cell: char, objects: Vec<wolfs_sim::level::LevelObject>) -> World {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn use_opens_door() {
     let mut w = corridor('D', vec![]);
     step(&mut w, &use_cmd());
@@ -32,7 +31,6 @@ fn use_opens_door() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn door_opens_in_half_a_second() {
     let mut w = corridor('D', vec![]);
     step(&mut w, &use_cmd());
@@ -43,7 +41,6 @@ fn door_opens_in_half_a_second() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn use_on_open_door_resets_hold() {
     let mut w = corridor('D', vec![]);
     step(&mut w, &use_cmd());
@@ -55,7 +52,6 @@ fn use_on_open_door_resets_hold() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn use_on_closing_door_reopens() {
     let mut w = corridor('D', vec![]);
     step(&mut w, &use_cmd());
@@ -66,7 +62,6 @@ fn use_on_closing_door_reopens() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn door_auto_closes() {
     let mut w = corridor('D', vec![]);
     step(&mut w, &use_cmd());
@@ -80,7 +75,6 @@ fn door_auto_closes() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn door_stays_open_while_player_in_it() {
     let mut w = corridor('D', vec![]);
     step(&mut w, &use_cmd());
@@ -94,7 +88,6 @@ fn door_stays_open_while_player_in_it() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn door_stays_open_for_living_enemy_closes_for_dead() {
     let mut w = corridor('D', vec![guard(4.5, 1.5, Facing::W)]);
     w.enemies[0].pos.x = 2.5;
@@ -107,7 +100,6 @@ fn door_stays_open_for_living_enemy_closes_for_dead() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn closing_door_reopens_when_entered() {
     let mut w = corridor('D', vec![]);
     step(&mut w, &use_cmd());
@@ -119,7 +111,6 @@ fn closing_door_reopens_when_entered() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn locked_door_without_key() {
     let mut w = corridor('B', vec![]);
     step(&mut w, &use_cmd());
@@ -128,7 +119,6 @@ fn locked_door_without_key() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn wrong_key_does_not_open_iron_door() {
     let mut w = corridor('I', vec![]);
     w.player.keys.brass = true;
@@ -138,7 +128,6 @@ fn wrong_key_does_not_open_iron_door() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn locked_door_opens_with_key() {
     let mut w = corridor('B', vec![]);
     w.player.keys.brass = true;
@@ -155,7 +144,6 @@ fn hall(objects: Vec<wolfs_sim::level::LevelObject>) -> World {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn pushwall_moves_two_tiles_and_counts_secret() {
     let mut w = hall(vec![]);
     step(&mut w, &use_cmd());
@@ -181,7 +169,6 @@ fn pushwall_moves_two_tiles_and_counts_secret() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn moving_block_is_impassable() {
     let mut w = hall(vec![]);
     step(&mut w, &use_cmd());
@@ -192,7 +179,6 @@ fn moving_block_is_impassable() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn pushwall_stops_before_player() {
     let mut w = hall(vec![]);
     step(&mut w, &use_cmd());
@@ -205,7 +191,6 @@ fn pushwall_stops_before_player() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn pushwall_stops_before_enemy() {
     let mut w = hall(vec![guard(4.5, 1.5, Facing::W)]);
     step(&mut w, &use_cmd());
@@ -215,7 +200,6 @@ fn pushwall_stops_before_enemy() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn pushwall_does_not_start_if_blocked() {
     let mut w = mk(&["#####", "#.P##", "#####"], 1.0, 1.0, vec![]);
     step(&mut w, &use_cmd());
@@ -226,7 +210,6 @@ fn pushwall_does_not_start_if_blocked() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn pushwall_cannot_be_reused() {
     let mut w = hall(vec![]);
     step(&mut w, &use_cmd());
@@ -243,7 +226,6 @@ fn pushwall_cannot_be_reused() {
 // ---- use ----
 
 #[test]
-#[ignore = "needs ai"]
 fn elevator_completes_level() {
     let mut w = mk(&["####", "#.E#", "####"], 1.0, 1.0, vec![]);
     step(&mut w, &use_cmd());
@@ -252,7 +234,6 @@ fn elevator_completes_level() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn use_with_nothing_ahead() {
     let mut w = mk(&["#######", "#.....#", "#####D#", "#######"], 1.0, 1.0, vec![]);
     step(&mut w, &use_cmd());
@@ -261,7 +242,6 @@ fn use_with_nothing_ahead() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn use_target_within_range() {
     let mut w = mk(&["#######", "#..D..#", "#######"], 1.0, 1.0, vec![]);
     step(&mut w, &use_cmd());
@@ -270,7 +250,6 @@ fn use_target_within_range() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn use_hits_wall_first() {
     let mut w = mk(&["####", "#.##", "####"], 1.0, 1.0, vec![]);
     try_use(&mut w);
@@ -278,7 +257,6 @@ fn use_hits_wall_first() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn no_use_without_command() {
     let mut w = mk(&["####", "#.E#", "####"], 1.0, 1.0, vec![]);
     step(&mut w, &idle());

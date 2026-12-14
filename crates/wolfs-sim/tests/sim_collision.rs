@@ -13,7 +13,6 @@ const EE: f64 = 2.0 * ENEMY_RADIUS;
 const EPS: f64 = 1e-9;
 
 #[test]
-#[ignore = "needs ai"]
 fn player_cannot_walk_through_living_enemy() {
     let mut w = mk(&ROOM, 2.0, 2.0, vec![guard(5.5, 2.5, Facing::E)]);
     for _ in 0..120 {
@@ -26,7 +25,6 @@ fn player_cannot_walk_through_living_enemy() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn player_slides_along_enemy() {
     let mut w = mk(&ROOM, 2.0, 2.0, vec![guard(5.5, 2.5, Facing::E)]);
     w.player.pos = v2(4.8, 2.3);
@@ -39,7 +37,6 @@ fn player_slides_along_enemy() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn player_walks_over_dead_body() {
     let mut w = mk(&ROOM, 2.0, 2.0, vec![guard(5.5, 2.5, Facing::E)]);
     w.enemies[0].state = AiState::Dead;
@@ -48,7 +45,6 @@ fn player_walks_over_dead_body() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn overlap_move_away_allowed_deeper_refused() {
     let mut w = mk(&ROOM, 2.0, 2.0, vec![guard(5.5, 2.5, Facing::E)]);
     w.player.pos = v2(5.2, 2.5);
@@ -59,7 +55,6 @@ fn overlap_move_away_allowed_deeper_refused() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn enemy_stops_at_player() {
     let mut w = mk(&ROOM, 2.0, 2.0, vec![guard(5.5, 2.5, Facing::W)]);
     let before = w.player.pos;
@@ -72,7 +67,6 @@ fn enemy_stops_at_player() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn enemies_do_not_overlap() {
     let mut w = mk(&ROOM, 1.0, 4.0, vec![guard(2.5, 2.5, Facing::E), guard(6.5, 2.7, Facing::W)]);
     for _ in 0..100 {
@@ -87,7 +81,6 @@ fn enemies_do_not_overlap() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn door_stays_open_while_enemy_stands_in_it() {
     let mut w = mk(&["#######", "#.D...#", "#######"], 1.0, 1.0, vec![guard(4.5, 1.5, Facing::E)]);
     w.enemies[0].pos = v2(2.5, 1.5);
@@ -112,7 +105,6 @@ fn push(w: &mut World, dx: f64, dy: f64, n: usize) {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn walks_past_barrel_beside_its_footprint() {
     let mut w = mk(&["#######", "#.....#", "#######"], 1.0, 1.0, vec![decor(DecorSprite::Barrel, 3.5, 1.2, None)]);
     move_player_by(&mut w, 0.0, 0.25);
@@ -123,14 +115,12 @@ fn walks_past_barrel_beside_its_footprint() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn is_blocked_tile_ignores_decor() {
     let w = mk(&["#######", "#.....#", "#######"], 1.0, 1.0, vec![decor(DecorSprite::Barrel, 3.5, 1.5, None)]);
     assert!(!is_blocked_tile(&w, 3, 1));
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn stops_at_face_from_four_sides() {
     let (cx, cy) = (5.5, 3.5);
     let cases: [(Vec2, (f64, f64), bool, f64); 4] = [
@@ -150,7 +140,6 @@ fn stops_at_face_from_four_sides() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn facing_e_w_swaps_width_and_depth() {
     let (cx, cy) = (5.5, 3.5);
     let mut from_west = mk(&BIG, 1.0, 1.0, vec![decor(DecorSprite::Table, cx, cy, Some(Facing::E))]);
@@ -168,7 +157,6 @@ fn facing_e_w_swaps_width_and_depth() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn footprint_crossing_into_neighbour_blocks_there() {
     let mut w = mk(&BIG, 1.0, 1.0, vec![decor(DecorSprite::Bunk, 5.2, 3.5, Some(Facing::N))]);
     w.player.pos = v2(4.55, 1.5);
@@ -177,7 +165,6 @@ fn footprint_crossing_into_neighbour_blocks_there() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn stops_moving_enemy_at_face() {
     let mut w = mk(&BIG, 1.0, 6.0, vec![decor(DecorSprite::Barrel, 5.5, 3.5, None), guard(2.5, 3.5, Facing::E)]);
     for _ in 0..120 {
@@ -188,7 +175,6 @@ fn stops_moving_enemy_at_face() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn sliding_along_face_keeps_parallel_component() {
     let (cx, cy) = (5.5, 3.5);
     let mut w = mk(&BIG, 1.0, 1.0, vec![decor(DecorSprite::Barrel, cx, cy, None)]);
@@ -207,7 +193,6 @@ fn sliding_along_face_keeps_parallel_component() {
 }
 
 #[test]
-#[ignore = "needs ai"]
 fn overlapping_body_not_trapped() {
     let (cx, cy) = (5.5, 3.5);
     let mut w = mk(&BIG, 1.0, 1.0, vec![decor(DecorSprite::Barrel, cx, cy, None)]);

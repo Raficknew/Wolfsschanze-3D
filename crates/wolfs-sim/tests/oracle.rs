@@ -173,7 +173,6 @@ fn fixtures_decode() {
 }
 
 #[test]
-#[ignore = "needs sim-core and ai"]
 fn rust_sim_matches_the_typescript_original_tick_by_tick() {
     let only = std::env::var("ORACLE_ONLY").ok();
     let mut failures = Vec::new();

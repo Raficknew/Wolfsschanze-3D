@@ -92,7 +92,6 @@ fn hit_chance_formula() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn guard_shoots_when_in_los_and_cooldown_elapsed() {
     let mut w = mkc(vec![at(EnemyKind::Guard, 6.5)], 3);
     chasing(&mut w, 0);
@@ -121,7 +120,6 @@ fn guard_shoots_when_in_los_and_cooldown_elapsed() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn hit_chance_decreases_with_distance_statistically() {
     let rate = |d: f64, moving: bool| -> f64 {
         let mut w = mkc(vec![at(EnemyKind::Guard, 1.5 + d)], 12345);
@@ -146,7 +144,6 @@ fn hit_chance_decreases_with_distance_statistically() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn dog_bites_only_in_melee_range() {
     let mut w = mkc(vec![at(EnemyKind::Dog, 8.5)], 3);
     chasing(&mut w, 0);
@@ -177,7 +174,6 @@ fn dog_bites_only_in_melee_range() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn enemy_death_drops_ammo_and_counts_kill() {
     let mut w = mkc(vec![at(EnemyKind::Guard, 6.5), at(EnemyKind::Soldier, 8.5), at(EnemyKind::Dog, 10.5)], 3);
     assert_eq!(ENEMY_AMMO_DROP, 4);
@@ -202,7 +198,6 @@ fn enemy_death_drops_ammo_and_counts_kill() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn player_dies_at_zero_health() {
     let mut w = mkc(vec![at(EnemyKind::Dog, 2.3), at_y(EnemyKind::Dog, 1.5, 1.7)], 3);
     chasing(&mut w, 0);
@@ -219,7 +214,6 @@ fn player_dies_at_zero_health() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn god_mode_prevents_damage() {
     let mut w = mkc(
         vec![
@@ -243,7 +237,6 @@ fn god_mode_prevents_damage() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn pain_interrupts_attack() {
     let mut outcomes = BTreeSet::new();
     for seed in 1..=20 {
@@ -275,7 +268,6 @@ fn pain_interrupts_attack() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn guard_never_starts_an_attack_beyond_range() {
     assert_eq!(ENEMY_ATTACK_RANGE, 10.0);
     let mut w = mkc(vec![at(EnemyKind::Guard, 15.5)], 3);
@@ -298,7 +290,6 @@ fn guard_never_starts_an_attack_beyond_range() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn guard_attacks_start_guard_cooldown_apart() {
     let mut w = mkc(vec![at(EnemyKind::Guard, 6.5)], 3);
     chasing(&mut w, 0);
@@ -320,7 +311,6 @@ fn guard_attacks_start_guard_cooldown_apart() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn soldier_fires_bursts() {
     let mut w = mkc(vec![at(EnemyKind::Soldier, 6.5)], 3);
     chasing(&mut w, 0);
@@ -348,7 +338,6 @@ fn soldier_fires_bursts() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn los_lost_at_fire_time_no_shot_back_to_chase() {
     let mut w = mkc(vec![at(EnemyKind::Guard, 6.5)], 3);
     chasing(&mut w, 0);
@@ -362,7 +351,6 @@ fn los_lost_at_fire_time_no_shot_back_to_chase() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn dogs_bark_when_alerted_guards_do_not() {
     let mut w = mkc(vec![at(EnemyKind::Dog, 6.5), at_y(EnemyKind::Guard, 9.5, 1.5)], 3);
     let ev = idle(&mut w, 1);
@@ -372,7 +360,6 @@ fn dogs_bark_when_alerted_guards_do_not() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn pain_chance_is_pain_chance() {
     assert_eq!(PAIN_CHANCE, 0.5);
     assert_eq!(PAIN_TIME, 0.25);
@@ -390,7 +377,6 @@ fn pain_chance_is_pain_chance() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn damage_makes_an_unengaged_enemy_chase() {
     for s in [AiState::Stand, AiState::Patrol, AiState::Search, AiState::Alerted] {
         let mut seen = BTreeSet::new();
@@ -412,7 +398,6 @@ fn damage_makes_an_unengaged_enemy_chase() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn drops_carry_amount_level_pickups_do_not() {
     let mut w = mkc(
         vec![at(EnemyKind::Guard, 6.5), at(EnemyKind::Soldier, 8.5), pickup(PickupKind::Ammo, 3.5, 1.5)],
@@ -426,7 +411,6 @@ fn drops_carry_amount_level_pickups_do_not() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn player_killed_this_tick_cannot_use_the_elevator() {
     let mut w = world_with(
         &["######", "#...E#", "######"],
@@ -445,7 +429,6 @@ fn player_killed_this_tick_cannot_use_the_elevator() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn no_enemy_shoots_after_the_player_died_earlier_in_the_tick() {
     let mut w = mkc(vec![at(EnemyKind::Dog, 2.3), at(EnemyKind::Guard, 6.5)], 3);
     chasing(&mut w, 0);
@@ -461,7 +444,6 @@ fn no_enemy_shoots_after_the_player_died_earlier_in_the_tick() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn animation_ticks_start_far_in_the_past() {
     let w = mkc(vec![at(EnemyKind::Guard, 6.5)], 3);
     assert!(w.enemies[0].last_shot_tick < -1000);
@@ -469,7 +451,6 @@ fn animation_ticks_start_far_in_the_past() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn an_enemy_shot_sets_last_shot_tick() {
     let mut w = mkc(vec![at(EnemyKind::Guard, 6.5)], 3);
     chasing(&mut w, 0);
@@ -488,7 +469,6 @@ fn an_enemy_shot_sets_last_shot_tick() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn a_dog_bite_sets_last_shot_tick() {
     let mut w = mkc(vec![at(EnemyKind::Dog, 2.3)], 3);
     chasing(&mut w, 0);
@@ -508,7 +488,6 @@ fn a_dog_bite_sets_last_shot_tick() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn the_killing_hit_sets_death_tick_once() {
     let mut w = mkc(vec![at(EnemyKind::Guard, 6.5)], 3);
     idle(&mut w, 7);
@@ -524,7 +503,6 @@ fn the_killing_hit_sets_death_tick_once() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn determinism_same_fight_same_hash() {
     let fight = || {
         let mut w = mkc(vec![at(EnemyKind::Guard, 6.5), at(EnemyKind::Soldier, 8.5), at(EnemyKind::Dog, 10.5)], 11);

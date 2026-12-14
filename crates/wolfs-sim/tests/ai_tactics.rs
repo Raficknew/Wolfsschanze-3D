@@ -50,7 +50,6 @@ fn order_events(events: Vec<SimEvent>) -> Vec<SimEvent> {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn advice_for_an_unknown_or_idle_squad_is_ignored() {
     let mut w = mkt(5);
     assert_eq!(squads(&w), Vec::<usize>::new());
@@ -69,7 +68,6 @@ fn advice_for_an_unknown_or_idle_squad_is_ignored() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn invalid_probabilities_are_ignored_valid_ones_normalised() {
     let mut w = mkt(5);
     set_states(&mut w, &[(0, AiState::Chase), (1, AiState::Search)]);
@@ -113,7 +111,6 @@ fn invalid_probabilities_are_ignored_valid_ones_normalised() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn invalid_aggression_defaults_to_normal_without_a_draw() {
     for aggression in [Some([0.0, 0.0, 0.0]), Some([f64::NAN, -2.0, f64::INFINITY]), None] {
         let mut w = mkt(5);
@@ -128,7 +125,6 @@ fn invalid_aggression_defaults_to_normal_without_a_draw() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn only_the_first_advice_counts_and_hold_clears() {
     let mut w = mkt(5);
     set_states(&mut w, &[(0, AiState::Attack), (1, AiState::Pain)]);
@@ -147,7 +143,6 @@ fn only_the_first_advice_counts_and_hold_clears() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn a_dead_member_gets_no_order() {
     let mut w = mkt(5);
     assert_eq!(w.enemies[0].partner, Some(1));
@@ -168,7 +163,6 @@ fn a_dead_member_gets_no_order() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn boss_and_boss_dogs_are_never_in_squads() {
     let mut w = create_world(Rc::new(parse_level(data::boss_arena_level()).unwrap()), 4, &default_loadout());
     w.player.pos = v(7.5, 4.5);

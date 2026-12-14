@@ -95,7 +95,6 @@ fn target(w: &World, i: usize) -> Option<Vec2> {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn push_holds_closer_when_reckless() {
     let held = |order: Option<u8>| -> f64 {
         let mut w = mko(&HALL, vec![gd(2.5, 2.5, Facing::E)], (13.5, 2.5), 5);
@@ -118,7 +117,6 @@ fn push_holds_closer_when_reckless() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn push_walks_to_last_seen_in_a_search_with_the_alarm_off() {
     let mut w = mko(&POCKET_HALL, vec![gd(2.5, 2.5, Facing::W)], (1.5, 5.5), 5);
     set_state(&mut w.enemies[0], AiState::Search);
@@ -134,7 +132,6 @@ fn push_walks_to_last_seen_in_a_search_with_the_alarm_off() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn fall_back_walks_to_the_partner() {
     let mut w = mko(&HALL, vec![gd(2.5, 2.5, Facing::W), gd(8.5, 2.5, Facing::E)], (14.5, 2.5), 5);
     pair(&mut w, 0, 1);
@@ -151,7 +148,6 @@ fn fall_back_walks_to_the_partner() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn fall_back_retreats_with_the_player_close() {
     let make = || {
         let mut w = mko(&HALL, vec![gd(2.5, 2.5, Facing::W), gd(11.5, 2.5, Facing::E)], (13.5, 2.5), 5);
@@ -172,7 +168,6 @@ fn fall_back_retreats_with_the_player_close() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn fall_back_without_a_living_partner_walks_to_the_post() {
     let mut w = mko(&HALL, vec![gd(2.5, 2.5, Facing::W), gd(8.5, 2.5, Facing::E)], (14.5, 2.5), 5);
     pair(&mut w, 0, 1);
@@ -186,7 +181,6 @@ fn fall_back_without_a_living_partner_walks_to_the_post() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn raise_alarm_sends_exactly_one_runner() {
     let mut w = mko(&SWITCH_HALL, vec![gd(7.5, 2.5, Facing::E), gd(8.5, 2.5, Facing::E)], (1.5, 5.5), 9);
     assert_eq!(w.enemies[0].partner, Some(1));
@@ -208,7 +202,6 @@ fn raise_alarm_sends_exactly_one_runner() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn raise_alarm_with_the_alarm_on_changes_nothing_but_the_order() {
     let mut w = mko(&SWITCH_HALL, vec![gd(7.5, 2.5, Facing::E), gd(8.5, 2.5, Facing::E)], (1.5, 5.5), 9);
     trigger_alarm(&mut w);
@@ -222,7 +215,6 @@ fn raise_alarm_with_the_alarm_on_changes_nothing_but_the_order() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn a_visible_player_is_shot_at_despite_any_order() {
     for k in [OrderId::Push, OrderId::Flank, OrderId::Ambush, OrderId::FallBack, OrderId::RaiseAlarm] {
         for aggression in 0..3u8 {
@@ -242,7 +234,6 @@ fn a_visible_player_is_shot_at_despite_any_order() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn an_unreachable_order_target_falls_back_to_vanilla() {
     let make = || {
         let mut w = mko(&POCKET_HALL, vec![gd(1.5, 5.5, Facing::S), gd(4.5, 1.5, Facing::E)], (14.5, 1.5), 5);
@@ -264,7 +255,6 @@ fn an_unreachable_order_target_falls_back_to_vanilla() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn orders_expire_after_order_ttl() {
     let mut w = mko(&HALL, vec![gd(2.5, 2.5, Facing::E)], (13.5, 2.5), 5);
     fight(&mut w, 0, 1e9);
@@ -287,7 +277,6 @@ fn orders_expire_after_order_ttl() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn set_state_and_death_clear_the_order() {
     let mut w = mko(&HALL, vec![gd(2.5, 2.5, Facing::E)], (13.5, 2.5), 5);
     for s in [AiState::Alerted, AiState::Chase, AiState::Search, AiState::Attack, AiState::Pain] {
@@ -308,7 +297,6 @@ fn set_state_and_death_clear_the_order() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn flank_and_ambush_are_carried_out() {
     let make = || {
         let mut w = mko(&POCKET_HALL, vec![gd(2.5, 2.5, Facing::E)], (13.5, 2.5), 5);
@@ -332,7 +320,6 @@ fn flank_and_ambush_are_carried_out() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn hold_leaves_vanilla_behaviour() {
     let make = || {
         let mut w = mko(&HALL, vec![gd(2.5, 2.5, Facing::E), gd(3.5, 2.5, Facing::E)], (13.5, 2.5), 5);
@@ -358,7 +345,6 @@ fn hold_leaves_vanilla_behaviour() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn both_members_falling_back_meet() {
     let mut w = mko(&LONG_HALL, vec![gd(12.5, 2.5, Facing::E), gd(2.5, 2.5, Facing::E)], (17.5, 2.5), 5);
     pair(&mut w, 0, 1);
@@ -382,7 +368,6 @@ fn both_members_falling_back_meet() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn the_member_farther_from_the_threat_holds_also_as_the_lower_id() {
     let mut w = mko(&LONG_HALL, vec![gd(2.5, 2.5, Facing::E), gd(12.5, 2.5, Facing::E)], (17.5, 2.5), 5);
     pair(&mut w, 0, 1);
@@ -398,7 +383,6 @@ fn the_member_farther_from_the_threat_holds_also_as_the_lower_id() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn the_spot_beside_the_partner_is_never_the_last_seen_tile() {
     let mut w = mko(&HALL, vec![gd(5.5, 2.5, Facing::W), gd(7.2, 2.5, Facing::W)], (13.5, 1.5), 5);
     pair(&mut w, 0, 1);
@@ -436,7 +420,6 @@ fn search_ticks() -> usize {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn search_timer_kept_when_the_order_expires_mid_walk() {
     let (ticks, at) = search_after(v(17.5, 2.5), |w| w.enemies[0].order.is_none());
     assert!(at.0 > 5 && at.0 < 17);
@@ -444,7 +427,6 @@ fn search_timer_kept_when_the_order_expires_mid_walk() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn search_timer_kept_when_the_walk_arrives() {
     let (ticks, at) = search_after(v(7.5, 2.5), |w| tile_of(w.enemies[0].pos).0 == 7 && w.enemies[0].path.is_empty());
     assert_eq!(at, (7, 2));
@@ -452,7 +434,6 @@ fn search_timer_kept_when_the_walk_arrives() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn raise_alarm_while_another_runs_makes_no_second_runner() {
     let mut w = mko(&SWITCH_HALL, vec![gd(2.5, 1.5, Facing::E), gd(8.5, 3.5, Facing::W)], (1.5, 5.5), 9);
     set_state(&mut w.enemies[0], AiState::RunToAlarm);

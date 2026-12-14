@@ -86,7 +86,6 @@ fn enter_behind(w: &mut World) {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn stands_inactive_until_the_player_enters_the_arena() {
     let mut w = mkb(4);
     let b = boss_i(&w);
@@ -105,7 +104,6 @@ fn stands_inactive_until_the_player_enters_the_arena() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn activates_when_he_sees_the_player_outside_the_arena() {
     let mut w = mkb(4);
     open_door_with_player(&mut w);
@@ -116,7 +114,6 @@ fn activates_when_he_sees_the_player_outside_the_arena() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn activates_when_he_hears_a_player_shot() {
     let mut w = mkb(4);
     let d = &mut w.doors[0];
@@ -134,7 +131,6 @@ fn activates_when_he_hears_a_player_shot() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn activates_on_damage_and_never_goes_back() {
     let mut w = mkb(4);
     w.player.god = true;
@@ -148,7 +144,6 @@ fn activates_on_damage_and_never_goes_back() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn releases_two_dogs_on_activation() {
     let mut w = mkb(4);
     enter_behind(&mut w);
@@ -174,7 +169,6 @@ fn releases_two_dogs_on_activation() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn next_dog_only_after_the_interval() {
     let mut w = mkb(4);
     enter_behind(&mut w);
@@ -194,7 +188,6 @@ fn next_dog_only_after_the_interval() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn at_most_two_alive_and_six_in_total() {
     let mut w = mkb(4);
     enter_behind(&mut w);
@@ -215,7 +208,6 @@ fn at_most_two_alive_and_six_in_total() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn his_dogs_fight_on_after_his_death() {
     let mut w = mkb(4);
     enter_behind(&mut w);
@@ -232,7 +224,6 @@ fn his_dogs_fight_on_after_his_death() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn shoots_with_his_pistol() {
     let mut w = mkb(4);
     w.player.pos = v(6.5, 4.5);
@@ -267,7 +258,6 @@ fn shoots_with_his_pistol() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn stays_inside_his_arena() {
     let mut w = mkb(4);
     open_door_with_player(&mut w);
@@ -289,7 +279,6 @@ fn stays_inside_his_arena() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn keeps_to_arena_tiles_where_the_shortcut_runs_outside() {
     let mut w = world_with(
         &["##############", "#............#", "#......#.....#", "#......#.....#", "#............#", "##############"],
@@ -309,7 +298,6 @@ fn keeps_to_arena_tiles_where_the_shortcut_runs_outside() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn never_enters_pain() {
     let mut w = mkb(4);
     enter_behind(&mut w);
@@ -326,7 +314,6 @@ fn never_enters_pain() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn is_never_backstabbed() {
     let mut w = mkb(4);
     let b = boss_i(&w);
@@ -341,7 +328,6 @@ fn is_never_backstabbed() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn the_alarm_leaves_him_as_he_is() {
     let mut w = mkb(4);
     let b = boss_i(&w);
@@ -360,7 +346,6 @@ fn the_alarm_leaves_him_as_he_is() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn elevator_locked_while_he_lives() {
     let mut w = mkb(4);
     w.player.god = true;
@@ -388,7 +373,6 @@ fn elevator_locked_while_he_lives() {
 }
 
 #[test]
-#[ignore = "needs sim-core/levels"]
 fn dev_arena_is_deterministic() {
     let scripted = |seed: u32| {
         let mut w = create_world(Rc::new(parse_level(data::boss_arena_level()).unwrap()), seed, &default_loadout());
