@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, 'rust/**']
 
 permissions:
   contents: read
@@ -56,3 +56,17 @@ jobs:
           persist-credentials: false
       - run: python3 --version
       - run: python3 -m unittest tools/tactics-server/test_server.py tools/tactics-server/test_bench.py
+
+  rust:
+    name: rust
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal --component clippy && rustup target add wasm32-unknown-unknown
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo test --workspace
+      # The simulation must build for the browser target too.
+      - run: cargo build -p wolfs-sim --target wasm32-unknown-unknown --release
