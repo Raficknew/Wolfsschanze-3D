@@ -5,6 +5,7 @@ mod ink;
 mod items;
 mod lamps;
 mod guns_side;
+mod hands;
 mod view3d;
 mod weapons;
 

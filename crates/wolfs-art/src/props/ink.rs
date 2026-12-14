@@ -55,6 +55,11 @@ impl Ink {
         self.pre = Transform::from_translate(at.0, at.1).pre_rotate(deg).pre_scale(k, k);
     }
 
+    /// Draws following parts squashed by (sx, sy) about `at` (a cartoon squash-and-stretch of the whole drawing).
+    pub fn squash(&mut self, at: Pt, sx: f32, sy: f32) {
+        self.pre = Transform::from_translate(at.0, at.1).pre_scale(sx, sy).pre_translate(-at.0, -at.1);
+    }
+
     pub fn unplace(&mut self) {
         self.pre = Transform::identity();
     }
@@ -110,6 +115,13 @@ impl Ink {
     pub fn line(&mut self, pts: &[Pt], width: f32, g: f32) {
         if let Some(p) = polyline(pts) {
             self.stroke(&p, width, g);
+        }
+    }
+
+    /// A stroked line through the points, clipped to `clip`.
+    pub fn line_in(&mut self, pts: &[Pt], width: f32, g: f32, clip: &Mask) {
+        if let Some(p) = polyline(pts) {
+            self.stroke_in(&p, width, g, clip);
         }
     }
 
