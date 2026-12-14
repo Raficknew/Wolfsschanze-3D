@@ -122,6 +122,11 @@ fn main() {
         }
     }
 
+    // SCENES_ONLY=w renders only the shots whose name starts with it (e.g. the weapons).
+    if let Ok(only) = std::env::var("SCENES_ONLY") {
+        shots.retain(|s| s.name.starts_with(only.as_str()));
+    }
+
     let target = device.create_texture(&wgpu::TextureDescriptor {
         label: Some("preview"),
         size: wgpu::Extent3d { width: W, height: H, depth_or_array_layers: 1 },

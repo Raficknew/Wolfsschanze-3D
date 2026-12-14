@@ -4,8 +4,9 @@
 //! crosshair is WEAPON_AIM inside it. Every weapon is seen from behind and a little above, the way the hero holds it:
 //! the gun's rear is near the eye at the lower right and its barrel runs away from the eye, straight ahead, so in
 //! perspective it shrinks into the screen towards the crosshair (see `view3d`). The hands are the hero's own: chunky
-//! bare cartoon hands in the leather jacket's sleeve with its knitted cuff.
+//! bare cartoon hands (the rig in `hands`) in the leather jacket's sleeve with its knitted cuff.
 
+use super::hands::*;
 use super::ink::*;
 use super::view3d::*;
 use wolfs_render::sprites::{WEAPON_AIM, WEAPON_PX, WeaponFrame};
@@ -20,11 +21,6 @@ pub const AIM: Pt = WEAPON_AIM;
 /// The eye: sprite pixels per unit at depth 1.
 const EYE: Eye = Eye { aim: AIM, f: 150.0 };
 
-const SKIN: f32 = PALE;
-const SKIN_SHADE: f32 = LIGHT - 0.02;
-const SKIN_DEEP: f32 = MID + 0.08;
-const SLEEVE: f32 = SOOT + 0.05;
-const CUFF: f32 = MID + 0.04;
 const WOOD: f32 = MID + 0.02;
 const WOOD_DARK: f32 = DARK + 0.04;
 const METAL: f32 = DARK + 0.02;
@@ -62,12 +58,14 @@ pub fn draw(id: WeaponId, frame: WeaponFrame) -> wolfs_game::image::RgbaImage {
     ink.to_image()
 }
 
-/// Kick of a shot: (units the gun comes back towards the eye, degrees the muzzle climbs, units it drops).
+
+/// Kick of a shot: (units the gun comes back towards the eye, degrees the muzzle climbs, units it drops). Recover
+/// overshoots: the gun settles a little forward and down past its rest before the idle frame returns.
 fn kick(f: Phase, k: f32) -> (f32, f32, f32) {
     match f {
         Phase::Idle => (0.0, 0.0, 0.0),
         Phase::Fire => (2.8 * k, 7.0 * k, 0.45 * k),
-        Phase::Recover => (1.2 * k, 2.8 * k, 0.2 * k),
+        Phase::Recover => (-0.2 * k, -1.6 * k, 0.2 * k),
     }
 }
 
@@ -81,183 +79,63 @@ fn gun_seen(eye: Eye, o: V3, ahead: f32, f: Phase, k: f32, roll: f32) -> Gun {
     Gun::aimed(eye, [o[0], o[1] + drop, o[2] - back], ahead, climb, roll)
 }
 
-// ---- Small 2D helpers -----------------------------------------------------------------------------------------------
-
-fn lerp(a: Pt, b: Pt, t: f32) -> Pt {
-    (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t)
+/// The shot's squash: gun and hands compress back towards the eye, wider and shorter, about `at`.
+fn squash_for(f: Phase) -> (f32, f32) {
+    match f {
+        Phase::Fire => (1.07, 0.92),
+        Phase::Recover => (0.985, 1.02),
+        Phase::Idle => (1.0, 1.0),
+    }
 }
 
-fn off(p: Pt, d: Pt, k: f32) -> Pt {
-    (p.0 + d.0 * k, p.1 + d.1 * k)
+fn squashed(p: Pt, at: Pt, s: (f32, f32)) -> Pt {
+    (at.0 + (p.0 - at.0) * s.0, at.1 + (p.1 - at.1) * s.1)
 }
 
-fn unit(a: Pt, b: Pt) -> Pt {
-    let (dx, dy) = (b.0 - a.0, b.1 - a.1);
-    let l = (dx * dx + dy * dy).sqrt().max(1e-5);
-    (dx / l, dy / l)
-}
+/// The bottom-right corner past the frame, where the right forearm leaves.
+const RIGHT_EXIT: Pt = (WEAPON_PX.0 + 14.0, WEAPON_PX.1 + 16.0);
 
-/// A tapered sausage from `a` (radius `ra`) to `b` (radius `rb`): fingers, thumbs, forearms.
-fn taper(a: Pt, b: Pt, ra: f32, rb: f32) -> tiny_skia::Path {
-    let u = unit(a, b);
-    let n = (-u.1, u.0);
-    blob(&[
-        off(a, n, ra),
-        off(lerp(a, b, 0.5), n, (ra + rb) * 0.52),
-        off(b, n, rb),
-        off(b, u, rb * 1.25),
-        off(b, n, -rb),
-        off(lerp(a, b, 0.5), n, -(ra + rb) * 0.52),
-        off(a, n, -ra),
-        off(a, u, -ra * 1.1),
-    ])
-}
-
-/// An inked shape with a shadow on its lower right and a white gleam on its upper left.
-fn fleshy(ink: &mut Ink, p: &tiny_skia::Path, c: Pt, rx: f32, ry: f32, lw: f32) {
-    ink.shape_with(p, SKIN, lw, |ink, m| {
-        ink.fill_in(&oval(c.0 + rx * 0.45, c.1 + ry * 0.5, rx * 0.95, ry * 0.8), SKIN_SHADE, m);
-        ink.curve_in(
-            (c.0 - rx * 0.75, c.1 - ry * 0.05),
-            (c.0 - rx * 0.65, c.1 - ry * 0.75),
-            (c.0 + rx * 0.05, c.1 - ry * 0.78),
-            lw * 0.5,
-            GLOW * 0.95,
-            m,
-        );
-    });
-}
-
-// ---- Sleeve and hands ----------------------------------------------------------------------------------------------
-
-/// The leather sleeve from the wrist out past the frame edge towards `exit`, with the knitted cuff at the wrist.
-fn sleeve(ink: &mut Ink, wrist: Pt, exit: Pt, half: f32) {
-    let u = unit(wrist, exit);
-    let n = (-u.1, u.0);
+/// A smooth inked metal loop (a trigger guard) through the points.
+fn guard_loop(ink: &mut Ink, pts: &[Pt], w: f32) {
     let lw = ink.line;
-    let cuff_len = half * 1.15;
-    let c1 = off(wrist, u, cuff_len);
-    let far = half * 1.75;
-    let arm = soft(&[off(c1, n, half * 1.05), off(exit, n, far), off(exit, n, -far), off(c1, n, -half * 1.05)], half * 0.5);
-    ink.shape_with(&arm, SLEEVE, lw * 1.1, |ink, m| {
-        // Leather folds and a soft gleam along the lit edge.
-        for (t, k) in [(0.28f32, 0.6f32), (0.5, 0.75), (0.74, 0.55)] {
-            let a = off(lerp(c1, exit, t), n, half * 0.9);
-            let b = off(lerp(c1, exit, t + 0.06), n, -half * k);
-            ink.curve_in(a, off(lerp(a, b, 0.5), u, half * 0.35), b, lw * 0.55, INK, m);
-        }
-        let g0 = off(lerp(c1, exit, 0.08), n, half * 0.7);
-        let g1 = off(lerp(c1, exit, 0.7), n, far * 0.72);
-        ink.curve_in(g0, off(lerp(g0, g1, 0.5), n, half * 0.1), g1, lw * 0.9, MID, m);
-    });
-    // Knitted cuff: a fat ribbed band.
-    let cuff = soft(&[off(wrist, n, half), off(c1, n, half * 1.12), off(c1, n, -half * 1.12), off(wrist, n, -half)], half * 0.35);
-    ink.shape_with(&cuff, CUFF, lw, |ink, m| {
-        for i in 1..7 {
-            let t = i as f32 / 7.0 * 2.0 - 1.0;
-            ink.line(&[off(wrist, n, half * t), off(c1, n, half * 1.12 * t)], lw * 0.4, DARK);
-        }
-        ink.curve_in(off(wrist, n, half * 0.8), off(lerp(wrist, c1, 0.5), n, half), off(c1, n, half * 0.9), lw * 0.5, PALE, m);
-        let _ = m;
-    });
+    let mut pb = tiny_skia::PathBuilder::new();
+    pb.move_to(pts[0].0, pts[0].1);
+    for i in 1..pts.len() - 1 {
+        let m = lerp(pts[i], pts[i + 1], 0.5);
+        let end = if i == pts.len() - 2 { pts[i + 1] } else { m };
+        pb.quad_to(pts[i].0, pts[i].1, end.0, end.1);
+    }
+    if let Some(p) = pb.finish() {
+        ink.stroke(&p, w + lw * 0.9, INK);
+        ink.stroke(&p, w, METAL + 0.14);
+    }
 }
 
-/// The right fist round a pistol grip, seen from behind: `c` is the middle of the fist, which the grip enters from
-/// above (k = sprite pixels per hand unit). We see the back of the hand, a puffy mitt turned towards the eye, with the
-/// row of knuckles along its upper front edge and the curled fingertips tucked under them on the left; the thumb comes
-/// up out of the web and lies forward along the LEFT side of the frame to `thumb_tip`; the wrist and the leather
-/// sleeve leave towards the lower right edge (`wrist_to`, a direction in hand units).
-fn grip_fist(ink: &mut Ink, c: Pt, k: f32, thumb_tip: Pt, wrist_to: Pt) {
+/// A raked grip under a gun: a slab from (s_top0..s_top1) at y_top down to (s_bot0..s_bot1) at y_bot, half width `w`.
+#[allow(clippy::too_many_arguments)]
+fn grip_slab(g: &Gun, s_top0: f32, s_top1: f32, y_top: f32, s_bot0: f32, s_bot1: f32, y_bot: f32, w: f32) -> Solid {
+    Solid {
+        v: [(s_top0, y_top), (s_top1, y_top), (s_bot1, y_bot), (s_bot0, y_bot)]
+            .iter()
+            .flat_map(|&(s, y)| [g.at(s, -w, y), g.at(s, w, y)])
+            .collect(),
+        faces: vec![vec![0, 2, 4, 6], vec![1, 3, 5, 7], vec![0, 1, 3, 2], vec![2, 3, 5, 4], vec![4, 5, 7, 6], vec![6, 7, 1, 0]],
+    }
+}
+
+/// Grip panels on a slab's near face: a rounded inset with a few checkering strokes.
+fn grip_panel(ink: &mut Ink, q: &[Pt], g: f32) {
     let lw = ink.line;
-    let h = |x: f32, y: f32| (c.0 + x * k, c.1 + y * k);
-    // Wrist and sleeve, behind the hand, out to the lower right.
-    let wl = wrist_to.0.hypot(wrist_to.1).max(1e-3);
-    let (wx, wy) = (wrist_to.0 / wl, wrist_to.1 / wl);
-    let wrist = h(1.35 * wx, 0.35 + 1.05 * wy);
-    sleeve(ink, wrist, h(1.35 * wx + wx * 9.0, 0.35 + 1.05 * wy + wy * 9.0), 1.25 * k);
-    // Knuckle row along the upper front edge: four bumps drawn under the back of the hand, so only their tops show
-    // as a scalloped edge.
-    for i in 0..4 {
-        let t = i as f32;
-        let kc = h(-1.2 + t * 0.62, -1.18 + 0.06 * (1.5 - t).abs());
-        let r = 0.4 * k;
-        let bump = oval(kc.0, kc.1, r * 1.05, r * 0.85);
-        ink.shape_with(&bump, SKIN, lw * 0.75, |ink, m| {
-            ink.curve_in(off(kc, (-1.0, 0.0), r * 0.6), off(kc, (0.0, -1.0), r * 0.55), off(kc, (1.0, 0.0), r * 0.5), lw * 0.4, PAPER, m);
-        });
-    }
-    // Curled fingertips peeking out on the near (left) side under the knuckles, round the front of the grip.
-    for (i, y) in [(0usize, -0.25f32), (1, 0.4), (2, 1.0)] {
-        let r = (0.42 - i as f32 * 0.04) * k;
-        let a = h(-0.75, y);
-        let b = h(-1.55 + i as f32 * 0.08, y + 0.08);
-        let p = taper(a, b, r, r * 0.95);
-        ink.shape_with(&p, SKIN, lw * 0.85, |ink, m| {
-            ink.fill_in(&oval(lerp(a, b, 0.5).0, lerp(a, b, 0.5).1 + r * 0.5, r * 1.6, r * 0.5), SKIN_SHADE, m);
-            let j = lerp(a, b, 0.4);
-            ink.curve_in(off(j, (0.0, -1.0), r * 0.8), off(j, (-1.0, 0.0), r * 0.3), off(j, (0.0, 1.0), r * 0.8), lw * 0.35, INK, m);
-        });
-    }
-    // The back of the hand.
-    let back = blob(&[h(-1.45, -0.75), h(-0.4, -1.3), h(0.95, -1.25), h(1.85, -0.45), h(1.9, 0.75), h(1.1, 1.65), h(-0.3, 1.7), h(-1.4, 0.95)]);
-    ink.shape_with(&back, SKIN, lw * 1.15, |ink, m| {
-        ink.fill_in(&oval(c.0 + 0.75 * k, c.1 + 0.75 * k, 1.35 * k, 1.05 * k), SKIN_SHADE, m);
-        // Tendons fanning from the wrist to the knuckles.
-        for (a, b) in [((0.95, 1.2), (-0.35, -0.75)), ((1.3, 0.9), (0.45, -0.8)), ((1.55, 0.6), (1.2, -0.5))] {
-            ink.curve_in(h(a.0, a.1), h((a.0 + b.0) / 2.0 + 0.12, (a.1 + b.1) / 2.0), h(b.0, b.1), lw * 0.32, SKIN_DEEP, m);
-        }
-        ink.curve_in(h(-1.15, -0.55), h(-0.4, -1.1), h(0.8, -1.05), lw * 0.8, GLOW * 0.95, m);
-    });
-    // Knuckle creases on the back of the hand, one under each bump.
-    for i in 0..4 {
-        let t = i as f32;
-        let kc = h(-1.25 + t * 0.62, -0.7);
-        ink.curve(off(kc, (-1.0, 0.0), 0.2 * k), off(kc, (0.0, 1.0), 0.12 * k), off(kc, (1.0, 0.0), 0.2 * k), lw * 0.35, SKIN_DEEP);
-    }
-    // The thumb: out of the web at the top left, forward along the frame's near side.
-    let tb = h(-1.05, -0.95);
-    let u = unit(tb, thumb_tip);
-    let len = ((thumb_tip.0 - tb.0).hypot(thumb_tip.1 - tb.1)).min(1.7 * k);
-    let tt = off(tb, u, len);
-    let p = taper(tb, tt, 0.4 * k, 0.32 * k);
-    ink.shape_with(&p, SKIN, lw, |ink, m| {
-        let mid = lerp(tb, tt, 0.5);
-        ink.fill_in(&oval(mid.0 + 0.2 * k, mid.1 + 0.3 * k, 1.3 * k, 0.3 * k), SKIN_SHADE, m);
-        ink.curve_in(off(tb, (u.1, -u.0), 0.22 * k), lerp(tb, tt, 0.5), off(tt, (u.1, -u.0), 0.2 * k), lw * 0.45, GLOW * 0.95, m);
-    });
-    let j = lerp(tb, tt, 0.58);
-    ink.curve(off(j, (-u.1, u.0), 0.38 * k), off(j, u, 0.2 * k), off(j, (-u.1, u.0), -0.36 * k), lw * 0.4, INK);
-}
-
-/// The left hand under a forend at `c`, seen from behind and below: the palm cupping it and four short fingertips
-/// curling up round its near side, the forearm dropping to the bottom edge.
-fn support_fist(ink: &mut Ink, c: Pt, k: f32) {
-    let lw = ink.line;
-    let wrist = (c.0 + 0.5 * k, c.1 + 1.6 * k);
-    sleeve(ink, wrist, (wrist.0 - 1.0 * k, wrist.1 + 18.0 * k), 1.2 * k);
-    let palm = blob(&[
-        (c.0 - 1.5 * k, c.1 - 0.2 * k),
-        (c.0 - 0.1 * k, c.1 - 0.6 * k),
-        (c.0 + 1.5 * k, c.1 - 0.3 * k),
-        (c.0 + 1.7 * k, c.1 + 0.9 * k),
-        (c.0 + 0.5 * k, c.1 + 1.8 * k),
-        (c.0 - 1.1 * k, c.1 + 1.2 * k),
-    ]);
-    fleshy(ink, &palm, (c.0, c.1 + 0.4 * k), 1.5 * k, 1.1 * k, lw);
-    // Fingertips curling up over the forend's near side, smallest at the back.
-    for i in 0..4 {
-        let t = i as f32 / 3.0;
-        let base = (c.0 - 1.3 * k + t * 2.3 * k, c.1 - 0.35 * k);
-        let tip = (base.0 - 0.45 * k, base.1 - 0.95 * k);
-        let r = (0.42 - t * 0.05) * k;
-        let p = taper(base, tip, r, r * 0.95);
-        ink.shape_with(&p, SKIN, lw * 0.85, |ink, m| {
-            ink.fill_in(&oval(base.0 + r * 0.4, base.1 + r * 0.2, r, r * 0.8), SKIN_SHADE, m);
-            ink.curve_in(off(tip, (1.0, 0.0), r * 0.6), off(tip, (0.0, 1.0), r * 0.35), off(tip, (-1.0, 0.0), r * 0.6), lw * 0.35, INK, m);
-        });
+    let c = [on_quad(q, 0.18, 0.12), on_quad(q, 0.82, 0.12), on_quad(q, 0.82, 0.9), on_quad(q, 0.18, 0.9)];
+    let p = soft(&c, 1.2);
+    ink.fill(&p, g);
+    ink.stroke(&p, lw * 0.35, INK);
+    for i in 1..5 {
+        let t = i as f32 / 5.0;
+        ink.line(&[on_quad(&c, t, 0.05), on_quad(&c, (t + 0.35).min(1.0), 0.95)], lw * 0.22, INK);
+        ink.line(&[on_quad(&c, t, 0.95), on_quad(&c, (t + 0.35).min(1.0), 0.05)], lw * 0.22, INK);
     }
 }
-
 // ---- Muzzle effects ------------------------------------------------------------------------------------------------
 
 /// The cartoon muzzle burst at `at`, flying away along `dir` (into the screen): a ragged white star with an ink edge,
@@ -297,6 +175,10 @@ fn smoke(ink: &mut Ink, at: Pt, r: f32) {
     }
 }
 
+fn dist2(a: Pt, b: Pt) -> f32 {
+    (b.0 - a.0).hypot(b.1 - a.1)
+}
+
 /// The direction on screen from the gun's rear towards its muzzle.
 fn muzzle_dir(g: &Gun, s: f32) -> Pt {
     unit(g.p(0.0, 0.0, 0.0), g.p(s, 0.0, 0.0))
@@ -314,69 +196,116 @@ fn back_face(g: &Gun, n: V3) -> bool {
     dot(n, mul(g.u, -1.0)) > 0.6
 }
 
+
 // ---- Pistol --------------------------------------------------------------------------------------------------------
 
 /// The pistol's eye: a shorter focal length, the gun close to it and along the view.
-const PISTOL_EYE: Eye = Eye { aim: AIM, f: 120.0 };
+const PISTOL_EYE: Eye = Eye { aim: AIM, f: 118.0 };
 
 /// The service semi-automatic held out ahead at the lower right, pointing into the screen: nearest and biggest is the
-/// back of the slide (rear sight, hammer) and the back of the frame; the slide's top runs away from the eye and
-/// narrows towards the crosshair, the muzzle small and far; the fist round the grip below, the sleeve to the corner.
+/// rounded back of the slide (notched rear sight, curled hammer spur); the slide's top runs away from the eye and
+/// narrows towards the crosshair, the muzzle small and far; below it the frame, the trigger guard's loop and the raked
+/// grip in the right hand, the forearm running out to the corner.
 fn pistol(ink: &mut Ink, f: Phase) {
     let eye = PISTOL_EYE;
-    let g = gun_seen(eye, [2.45, 1.15, 9.0], 60.0, f, 0.45, 3.0);
+    let g = gun_seen(eye, [2.9, 0.35, 12.3], 60.0, f, 0.45, 4.0);
     let slide_back = match f {
         Phase::Fire => 0.9,
-        Phase::Recover => 0.4,
+        Phase::Recover => 0.0,
         Phase::Idle => 0.0,
     };
-    let len = 12.8;
+    let len = 12.2;
     let lw = ink.line;
+    let pivot = g.p(-0.8, 0.0, 2.6);
+    let sq = squash_for(f);
+    ink.squash(pivot, sq.0, sq.1);
     // The barrel's end showing ahead of a slide that has run back.
     if slide_back > 0.0 {
-        Solid::gun_prism(&g, len - 1.0, len + 0.4, 0.0, 0.0, 0.22, 0.22, 8).draw(ink, &eye, METAL - 0.04, 0.3);
+        Solid::gun_prism(&g, len - 1.0, len + 0.4, 0.0, 0.0, 0.24, 0.24, 10).draw(ink, &eye, METAL - 0.04, 0.4);
     }
-    // Front sight, far away on the slide's nose.
-    Solid::gun_box(&g, len - 1.0 - slide_back, len - 0.5 - slide_back, -0.1, 0.1, -0.95, -0.7, 1.0).draw(ink, &eye, METAL, 0.15);
-    // Grip under the rear, running down into the fist.
-    Solid::gun_box(&g, -0.6, 1.7, -0.6, 0.6, 0.8, 3.2, 1.0).draw(ink, &eye, WOOD_DARK, 0.5);
-    // Frame under the slide with the trigger guard's loop.
-    Solid::gun_box(&g, 0.0, 9.5, -0.55, 0.55, 0.32, 0.85, 0.9).draw(ink, &eye, METAL, 0.45);
-    let guard: Vec<Pt> = [(2.2, 0.85), (2.4, 1.45), (4.2, 1.6), (5.2, 0.85)].iter().map(|&(s, y)| g.p(s, -0.5, y)).collect();
-    ink.line(&guard, lw * 1.5, INK);
-    ink.line(&guard, lw * 0.6, METAL + 0.12);
-    // The slide: its back face nearest, its top running away into the screen.
-    let slide = Solid::gun_box(&g, -slide_back, len - slide_back, -0.68, 0.68, -0.72, 0.34, 0.82);
-    slide.draw_with(ink, &eye, METAL + 0.04, 0.6, |ink, q, n| {
-        if top_face(&g, n) {
-            // A gleam down the top's lit edge and the ejection port as a dark slot near the back.
-            ink.line(&[on_quad(q, 0.22, 0.05), on_quad(q, 0.22, 0.95)], lw * 0.5, PALE);
-            ink.fill(&poly(&[on_quad(q, 0.6, 0.18), on_quad(q, 0.9, 0.18), on_quad(q, 0.9, 0.42), on_quad(q, 0.6, 0.42)]), BLACK);
-        } else if left_face(&g, n) {
-            // Grip serrations at the back of the near side.
-            for i in 0..4 {
-                let w = 0.03 + i as f32 * 0.035;
-                ink.line(&[on_quad(q, 0.2, w), on_quad(q, 0.8, w)], lw * 0.3, INK);
-            }
-        } else if back_face(&g, n) {
-            // The back of the slide: a lit bevel along its top.
-            ink.line(&[on_quad(q, 0.1, 0.15), on_quad(q, 0.9, 0.15)], lw * 0.45, PALE);
+    // Front sight, a rounded blade far away on the slide's nose.
+    Solid::gun_box(&g, len - 1.1 - slide_back, len - 0.5 - slide_back, -0.11, 0.11, -1.0, -0.7, 1.0).draw(ink, &eye, METAL, 0.3);
+    // Grip, raked back under the rear, with a checkered panel on its near face.
+    let grip = grip_slab(&g, -0.7, 1.8, 0.75, -1.35, 1.05, 3.3, 0.62);
+    grip.draw_with(ink, &eye, WOOD_DARK, 1.2, |ink, q, n| {
+        if left_face(&g, n) {
+            grip_panel(ink, q, WOOD - 0.04);
         }
     });
-    // Rear sight on top of the slide's back: a block with a deep notch, the hammer spur below it, nearest of all.
+    // Frame under the slide, then the trigger and the guard's loop.
+    Solid::gun_box(&g, -0.2, 9.6, -0.58, 0.58, 0.3, 0.9, 0.9).draw(ink, &eye, METAL - 0.02, 0.9);
+    let trigger_tip = g.p(3.25, -0.6, 1.35);
+    ink.curve(g.p(3.0, -0.6, 0.9), g.p(3.45, -0.6, 1.1), trigger_tip, lw * 1.2, INK);
+    // The slide: rounded, chunky, its back face nearest, its top running away into the screen.
+    let slide = Solid::gun_box(&g, -slide_back, len - slide_back, -0.74, 0.74, -0.78, 0.34, 0.84);
+    slide.draw_with(ink, &eye, METAL + 0.05, 2.6, |ink, q, n| {
+        if top_face(&g, n) {
+            // A bright streak down the top and the ejection port as a dark rounded slot near the back.
+            ink.line(&[on_quad(q, 0.28, 0.06), on_quad(q, 0.28, 0.95)], lw * 0.75, PALE + 0.04);
+            ink.fill(&soft(&[on_quad(q, 0.62, 0.16), on_quad(q, 0.9, 0.16), on_quad(q, 0.9, 0.4), on_quad(q, 0.62, 0.4)], 0.6), BLACK);
+        } else if left_face(&g, n) {
+            // Grip serrations at the back of the near side and a soft gleam along it.
+            for i in 0..5 {
+                let w = 0.03 + i as f32 * 0.03;
+                ink.line(&[on_quad(q, 0.22, w), on_quad(q, 0.78, w)], lw * 0.3, INK);
+            }
+            ink.line(&[on_quad(q, 0.25, 0.25), on_quad(q, 0.25, 0.9)], lw * 0.5, STEEL);
+        } else if back_face(&g, n) {
+            // The back of the slide: a lit bevel and the firing-pin plate.
+            ink.curve(on_quad(q, 0.12, 0.18), on_quad(q, 0.5, 0.1), on_quad(q, 0.88, 0.18), lw * 0.6, PALE);
+        }
+    });
+    // Rear sight: a rounded block on the slide's back with a deep notch facing the eye.
     let sb = -slide_back;
-    Solid::gun_box(&g, sb + 0.1, sb + 0.8, -0.6, 0.6, -1.12, -0.72, 1.0).draw(ink, &eye, METAL - 0.02, 0.25);
-    let notch = [g.p(sb + 0.08, -0.16, -1.14), g.p(sb + 0.08, 0.16, -1.14), g.p(sb + 0.08, 0.11, -0.84), g.p(sb + 0.08, -0.11, -0.84)];
-    ink.fill(&poly(&notch), INK);
-    Solid::gun_box(&g, sb * 0.4 - 0.55, sb * 0.4 - 0.05, -0.16, 0.16, -0.66, -0.3, 1.0).draw(ink, &eye, BLACK + 0.06, 0.2);
-    // The fist round the grip, the thumb along the frame's near side.
-    let c = g.p(0.4, 0.15, 1.7);
-    let k = g.k(0.4, 0.15, 1.7) * 0.8;
-    grip_fist(ink, c, k, g.p(4.0, -0.7, 0.6), (1.0, 0.45));
-    let tip = g.p(len + 0.4 - slide_back * 0.2, 0.0, -0.1);
+    Solid::gun_box(&g, sb + 0.15, sb + 0.9, -0.62, 0.62, -1.2, -0.74, 1.0).draw(ink, &eye, METAL - 0.03, 1.3);
+    let notch = [g.p(sb + 0.12, -0.13, -1.23), g.p(sb + 0.12, 0.13, -1.23), g.p(sb + 0.12, 0.07, -1.0), g.p(sb + 0.12, -0.07, -1.0)];
+    ink.fill(&soft(&notch, 0.3), INK);
+    // The hammer: a curled spur rising out of the back of the frame, under the sight.
+    // The hammer: a curled spur standing up behind the rear sight, drawn on the back face's top centre.
+    let hb = g.p(sb, 0.0, -0.62);
+    let hk = g.k(sb, 0.0, -0.62);
+    let hk = hk * 0.7;
+    let h1 = (hb.0 + 0.22 * hk, hb.1 - 0.55 * hk);
+    let h2 = (hb.0 - 0.12 * hk, hb.1 - 0.85 * hk);
+    let spur = blob(&[
+        (hb.0 - 0.2 * hk, hb.1),
+        (hb.0 - 0.05 * hk, hb.1 - 0.4 * hk),
+        (h2.0 - 0.1 * hk, h2.1 + 0.05 * hk),
+        (h2.0 + 0.05 * hk, h2.1 - 0.12 * hk),
+        (h1.0 + 0.2 * hk, h1.1 - 0.05 * hk),
+        (hb.0 + 0.22 * hk, hb.1 + 0.05 * hk),
+    ]);
+    ink.shape_with(&spur, METAL + 0.04, lw * 0.75, |ink, m| {
+        for i in 0..3 {
+            let c = lerp(lerp(hb, h1, 0.6), h2, 0.25 + i as f32 * 0.22);
+            ink.line_in(&[(c.0 - 0.2 * hk, c.1), (c.0 + 0.2 * hk, c.1 + 0.05 * hk)], lw * 0.3, INK, m);
+        }
+    });
+    // The right hand round the grip, index finger on the trigger, thumb along the frame's near side.
+    let face = [g.p(1.75, -0.64, 0.95), g.p(-0.7, -0.64, 0.85), g.p(-1.35, -0.64, 3.3), g.p(1.05, -0.64, 3.3)];
+    let hk = GripHand::unit_for(&face);
+    let hand = GripHand {
+        face,
+        trigger: Some(trigger_tip),
+        thumb_tip: g.p(3.9, -0.78, 0.62),
+        heel: ((0.0, 0.0), 1.3, 1.55),
+        arm_exit: RIGHT_EXIT,
+        thumb_len: 2.4,
+        bow: 0.05,
+        web_heel: true,
+        k: hk,
+        tense: if f == Phase::Fire { 1.0 } else { 0.0 },
+    };
+    hand.draw_hand(ink);
+    // The guard's loop in front of the index finger, the thumb over the frame above it.
+    let guard = [g.p(2.1, -0.62, 0.9), g.p(2.15, -0.62, 1.65), g.p(4.0, -0.62, 1.75), g.p(5.3, -0.62, 1.2), g.p(5.4, -0.62, 0.88)];
+    guard_loop(ink, &guard, lw * 0.75);
+    hand.draw_thumb(ink);
+    ink.unplace();
+    let tip = squashed(g.p(len + 0.4 - slide_back * 0.2, 0.0, -0.1), pivot, sq);
     match f {
         Phase::Fire => flash(ink, tip, 7.0, muzzle_dir(&g, len)),
-        Phase::Recover => smoke(ink, (tip.0 + 0.5, tip.1 - 1.0), 2.4),
+        Phase::Recover => smoke(ink, (tip.0 + 1.6, tip.1 - 0.6), 2.4),
         Phase::Idle => {}
     }
 }
@@ -392,7 +321,7 @@ const LMG_EYE: Eye = Eye { aim: AIM, f: 118.0 };
 /// sight far off near the crosshair. The long curved magazine hangs below.
 fn lmg(ink: &mut Ink, f: Phase) {
     let eye = LMG_EYE;
-    let g = gun_seen(eye, [3.6, 2.0, 9.0], 80.0, f, 0.55, 2.0);
+    let g = gun_seen(eye, [3.5, 1.55, 10.6], 80.0, f, 0.55, 2.0);
     let lw = ink.line;
     // Far end first: barrel, gas tube, front sight hood.
     Solid::gun_prism(&g, 17.5, 24.5, 0.0, 0.0, 0.26, 0.22, 10).draw(ink, &eye, METAL - 0.02, 0.25);
@@ -414,15 +343,24 @@ fn lmg(ink: &mut Ink, f: Phase) {
             }
         }
     });
-    // The left hand under the handguard.
-    support_fist(ink, g.p(13.6, -0.15, 1.15), g.k(13.6, 0.0, 1.15) * 0.62);
+    // The left hand under the handguard, fingers curling up its near side.
+    let sk = g.k(13.6, -0.6, 0.6) * 0.62;
+    let sh = SupportHand {
+        edge: (g.p(12.0, -0.6, 0.62), g.p(15.6, -0.56, 0.58)),
+        up: unit(g.p(13.6, -0.62, 0.62), g.p(13.6, -0.62, -0.55)),
+        climb: dist2(g.p(13.6, -0.62, 0.62), g.p(13.6, -0.62, -0.45)),
+        arm_exit: (g.p(13.6, 0.0, 0.0).0 - 4.0, WEAPON_PX.1 + 16.0),
+        k: sk,
+        tense: if f == Phase::Fire { 1.0 } else { 0.0 },
+    };
+    sh.draw(ink);
     // The long curved magazine below the receiver, raking forward as it drops.
     let mag_pts = [(5.0, 0.8), (6.9, 0.8), (8.6, 5.2), (6.5, 5.5)];
     let mag = Solid {
         v: mag_pts.iter().flat_map(|&(s, y)| [g.at(s, -0.32, y), g.at(s, 0.32, y)]).collect(),
         faces: vec![vec![0, 2, 4, 6], vec![1, 3, 5, 7], vec![0, 1, 3, 2], vec![2, 3, 5, 4], vec![4, 5, 7, 6], vec![6, 7, 1, 0]],
     };
-    mag.draw_with(ink, &eye, METAL - 0.02, 0.8, |ink, q, n| {
+    mag.draw_with(ink, &eye, METAL - 0.02, 1.5, |ink, q, n| {
         if left_face(&g, n) {
             for w in [0.3f32, 0.6] {
                 ink.line(&[on_quad(q, 0.12, w), on_quad(q, 0.88, w)], lw * 0.35, INK);
@@ -437,7 +375,7 @@ fn lmg(ink: &mut Ink, f: Phase) {
             .collect(),
         faces: vec![vec![0, 1, 2, 3], vec![4, 5, 6, 7], vec![0, 1, 5, 4], vec![1, 2, 6, 5], vec![2, 3, 7, 6], vec![3, 0, 4, 7]],
     };
-    stock.draw_with(ink, &eye, WOOD, 0.9, |ink, q, n| {
+    stock.draw_with(ink, &eye, WOOD, 1.8, |ink, q, n| {
         if left_face(&g, n) || top_face(&g, n) {
             for w in [0.35f32, 0.65] {
                 ink.curve(on_quad(q, 0.3, w), on_quad(q, 0.45, w + 0.08), on_quad(q, 0.7, w), lw * 0.4, WOOD_DARK - 0.1);
@@ -446,7 +384,7 @@ fn lmg(ink: &mut Ink, f: Phase) {
     });
     // Receiver: the top with the ejection port and a gleam, the near side with the charging-handle slot, the back face
     // with a bevel.
-    Solid::gun_box(&g, 0.0, 11.0, -0.72, 0.72, -0.72, 0.85, 0.9).draw_with(ink, &eye, METAL + 0.03, 0.6, |ink, q, n| {
+    Solid::gun_box(&g, 0.0, 11.0, -0.72, 0.72, -0.72, 0.85, 0.9).draw_with(ink, &eye, METAL + 0.03, 2.0, |ink, q, n| {
         if top_face(&g, n) {
             ink.line(&[on_quad(q, 0.25, 0.04), on_quad(q, 0.25, 0.96)], lw * 0.5, PALE);
             ink.fill(&poly(&[on_quad(q, 0.62, 0.3), on_quad(q, 0.92, 0.3), on_quad(q, 0.92, 0.55), on_quad(q, 0.62, 0.55)]), BLACK);
@@ -463,20 +401,38 @@ fn lmg(ink: &mut Ink, f: Phase) {
     let ch = Solid::gun_box(&g, 7.2, 7.8, -1.25, -0.72, -0.45, -0.15, 1.0);
     ch.draw(ink, &eye, METAL + 0.1, 0.15);
     // Rear sight block on top, its notch towards the eye.
-    Solid::gun_box(&g, 1.0, 2.8, -0.42, 0.42, -1.2, -0.72, 1.0).draw_with(ink, &eye, METAL - 0.02, 0.3, |ink, q, n| {
+    Solid::gun_box(&g, 1.0, 2.8, -0.42, 0.42, -1.2, -0.72, 1.0).draw_with(ink, &eye, METAL - 0.02, 1.1, |ink, q, n| {
         if back_face(&g, n) {
             ink.fill(&poly(&[on_quad(q, 0.0, 0.4), on_quad(q, 0.55, 0.4), on_quad(q, 0.55, 0.6), on_quad(q, 0.0, 0.6)]), INK);
         }
     });
-    // Grip and the fist round it.
-    let grip = Solid::gun_box(&g, 2.2, 3.6, -0.5, 0.5, 0.8, 3.0, 1.0);
-    grip.draw(ink, &eye, BLACK + 0.06, 0.5);
-    let guard: Vec<Pt> = [(3.6, 0.85), (3.8, 1.5), (5.0, 1.6)].iter().map(|&(s, y)| g.p(s, -0.45, y)).collect();
-    ink.line(&guard, lw * 1.4, INK);
-    ink.line(&guard, lw * 0.55, METAL + 0.1);
-    let c = g.p(2.8, 0.1, 2.15);
-    let k = g.k(2.8, 0.1, 2.15) * 0.8;
-    grip_fist(ink, c, k, g.p(6.0, -0.75, 0.6), (1.0, 0.5));
+    // The raked grip and the right hand round it.
+    let grip = grip_slab(&g, 2.1, 3.7, 0.8, 1.5, 3.1, 3.2, 0.52);
+    grip.draw_with(ink, &eye, BLACK + 0.06, 1.0, |ink, q, n| {
+        if left_face(&g, n) {
+            grip_panel(ink, q, BLACK + 0.14);
+        }
+    });
+    let trigger_tip = g.p(4.4, -0.5, 1.3);
+    ink.curve(g.p(4.2, -0.5, 0.85), g.p(4.6, -0.5, 1.05), trigger_tip, lw * 1.1, INK);
+    let face = [g.p(3.75, -0.54, 0.88), g.p(2.1, -0.54, 0.82), g.p(1.5, -0.54, 3.2), g.p(3.1, -0.54, 3.2)];
+    let hk = GripHand::unit_for(&face);
+    let hand = GripHand {
+        face,
+        trigger: Some(trigger_tip),
+        thumb_tip: g.p(5.6, -0.7, 0.62),
+        heel: ((0.0, 0.0), 1.3, 1.55),
+        arm_exit: RIGHT_EXIT,
+        thumb_len: 1.9,
+        bow: 0.05,
+        web_heel: true,
+        k: hk,
+        tense: if f == Phase::Fire { 1.0 } else { 0.0 },
+    };
+    hand.draw_hand(ink);
+    let guard = [g.p(3.75, -0.5, 0.85), g.p(3.8, -0.5, 1.6), g.p(5.0, -0.5, 1.7), g.p(5.9, -0.5, 1.2), g.p(6.0, -0.5, 0.85)];
+    guard_loop(ink, &guard, lw * 0.7);
+    hand.draw_thumb(ink);
     let tip = g.p(24.8, 0.0, 0.0);
     match f {
         Phase::Fire => flash(ink, tip, 6.5, muzzle_dir(&g, 24.0)),
@@ -485,22 +441,35 @@ fn lmg(ink: &mut Ink, f: Phase) {
     }
 }
 
-/// The raked pistol grip under a long gun's receiver and the right fist round it.
-fn long_grip(ink: &mut Ink, g: &Gun) {
-    let grip = Solid {
-        v: [(3.2, 1.5), (6.0, 1.5), (4.4, 7.0), (1.4, 7.0)]
-            .iter()
-            .flat_map(|&(s, y)| [g.at(s, -0.9, y), g.at(s, 0.9, y)])
-            .collect(),
-        faces: vec![vec![0, 2, 4, 6], vec![1, 3, 5, 7], vec![0, 1, 3, 2], vec![2, 3, 5, 4], vec![4, 5, 7, 6], vec![6, 7, 1, 0]],
+/// The raked pistol grip under a long gun's receiver and the right hand round it.
+fn long_grip(ink: &mut Ink, g: &Gun, f: Phase) {
+    let lw = ink.line;
+    let grip = grip_slab(g, 3.2, 6.0, 1.5, 1.4, 4.4, 7.0, 0.9);
+    grip.draw_with(ink, &EYE, BLACK + 0.06, 1.4, |ink, q, n| {
+        if left_face(g, n) {
+            grip_panel(ink, q, BLACK + 0.14);
+        }
+    });
+    let trigger_tip = g.p(7.1, -0.9, 2.55);
+    ink.curve(g.p(6.8, -0.9, 1.55), g.p(7.5, -0.9, 2.0), trigger_tip, lw * 1.3, INK);
+    let face = [g.p(6.1, -0.94, 1.6), g.p(3.2, -0.94, 1.5), g.p(1.4, -0.94, 7.0), g.p(4.4, -0.94, 7.0)];
+    let hk = GripHand::unit_for(&face);
+    let hand = GripHand {
+        face,
+        trigger: Some(trigger_tip),
+        thumb_tip: g.p(7.6, -1.2, 1.2),
+        heel: ((0.0, 0.0), 1.3, 1.55),
+        arm_exit: RIGHT_EXIT,
+        thumb_len: 1.45,
+        bow: 0.04,
+        web_heel: true,
+        k: hk,
+        tense: if f == Phase::Fire { 1.0 } else { 0.0 },
     };
-    grip.draw(ink, &EYE, BLACK + 0.06, 0.8);
-    let guard: Vec<Pt> = [(6.0, 1.5), (6.3, 2.8), (8.4, 3.0), (9.6, 1.6)].iter().map(|&(s, y)| g.p(s, -0.7, y)).collect();
-    ink.line(&guard, ink.line * 1.5, INK);
-    ink.line(&guard, ink.line * 0.6, METAL + 0.1);
-    let hc = g.p(3.6, 0.0, 2.2);
-    let k = g.k(3.6, 0.0, 2.2) * 1.1;
-    grip_fist(ink, hc, k, g.p(7.6, -1.35, 0.9), (0.9, 1.0));
+    hand.draw_hand(ink);
+    let guard = [g.p(6.1, -0.9, 1.55), g.p(6.3, -0.9, 2.9), g.p(8.4, -0.9, 3.05), g.p(9.6, -0.9, 2.1), g.p(9.7, -0.9, 1.55)];
+    guard_loop(ink, &guard, lw * 0.85);
+    hand.draw_thumb(ink);
 }
 
 /// The hmg after the MG 42: the slotted jacket with its booster cone, the folded bipod, the raised feed cover, the
@@ -535,16 +504,25 @@ fn hmg(ink: &mut Ink, f: Phase) {
             ink.fill(&circle(c.0, c.1, g.k(28.0, 0.0, 0.0) * 0.25), INK);
         }
     });
-    // Support hand on the jacket's underside near the receiver.
-    support_fist(ink, g.p(17.0, -0.4, 2.3), g.k(17.0, 0.0, 2.3) * 1.05);
+    // The left hand under the jacket, fingers curling up its near side.
+    let sk = g.k(17.0, -1.2, 1.0) * 1.0;
+    let sh = SupportHand {
+        edge: (g.p(15.2, -1.15, 1.15), g.p(19.2, -1.12, 1.1)),
+        up: unit(g.p(17.0, -1.3, 1.1), g.p(17.0, -1.45, -0.3)),
+        climb: dist2(g.p(17.0, -1.3, 1.1), g.p(17.0, -1.45, -0.2)),
+        arm_exit: (g.p(17.0, 0.0, 0.0).0 - 6.0, WEAPON_PX.1 + 16.0),
+        k: sk,
+        tense: if f == Phase::Fire { 1.0 } else { 0.0 },
+    };
+    sh.draw(ink);
     // Receiver box.
-    Solid::gun_box(&g, 0.0, 9.0, -1.3, 1.3, -1.0, 1.6, 0.95).draw_with(ink, &EYE, BLACK + 0.08, 0.9, |ink, q, n| {
+    Solid::gun_box(&g, 0.0, 9.0, -1.3, 1.3, -1.0, 1.6, 0.95).draw_with(ink, &EYE, BLACK + 0.08, 2.2, |ink, q, n| {
         if left_face(&g, n) {
             ink.line(&[on_quad(q, 0.3, 0.55), on_quad(q, 0.3, 0.95)], lw * 0.5, INK);
         }
     });
     // Raised feed cover on top, with a gleam and a hinge line.
-    Solid::gun_box(&g, 1.0, 7.5, -1.2, 1.2, -2.2, -1.0, 0.95).draw_with(ink, &EYE, METAL + 0.05, 0.6, |ink, q, n| {
+    Solid::gun_box(&g, 1.0, 7.5, -1.2, 1.2, -2.2, -1.0, 0.95).draw_with(ink, &EYE, METAL + 0.05, 1.8, |ink, q, n| {
         if top_face(&g, n) {
             ink.line(&[on_quad(q, 0.3, 0.1), on_quad(q, 0.3, 0.9)], lw * 0.6, PALE);
             ink.line(&[on_quad(q, 0.05, 0.85), on_quad(q, 0.95, 0.85)], lw * 0.35, INK);
@@ -562,12 +540,12 @@ fn hmg(ink: &mut Ink, f: Phase) {
             .collect(),
         faces: vec![vec![0, 1, 2, 3], vec![4, 5, 6, 7], vec![0, 1, 5, 4], vec![1, 2, 6, 5], vec![2, 3, 7, 6], vec![3, 0, 4, 7]],
     };
-    stock.draw(ink, &EYE, BLACK, 1.1);
-    long_grip(ink, &g);
+    stock.draw(ink, &EYE, BLACK, 2.2);
+    long_grip(ink, &g, f);
     let tip = g.p(34.0, 0.0, 0.0);
     match f {
         Phase::Fire => flash(ink, tip, 8.5, muzzle_dir(&g, 33.0)),
-        Phase::Recover => smoke(ink, (tip.0 + 1.0, tip.1 - 1.0), 2.6),
+        Phase::Recover => smoke(ink, (tip.0 + 3.2, tip.1 - 0.4), 2.6),
         Phase::Idle => {}
     }
 }
@@ -653,14 +631,21 @@ fn knife(ink: &mut Ink, f: Phase) {
     Solid::gun_box(&g, 2.0, 2.6, -0.55, 0.55, -1.25, 1.15, 1.0).draw(ink, &EYE, METAL, 0.25);
     Solid::gun_prism(&g, -1.6, 2.0, 0.0, 0.1, 0.55, 0.5, 8).draw(ink, &EYE, WOOD_DARK, 0.4);
     Solid::gun_prism(&g, -2.3, -1.6, 0.0, 0.1, 0.66, 0.62, 8).draw(ink, &EYE, METAL, 0.3);
-    // Fist round the grip, thumb along its top.
-    let hc = g.p(-0.1, 0.0, 0.8);
-    let k = g.k(-0.1, 0.0, 0.8) * 1.05;
-    let tilt = match f {
-        Phase::Idle => 0.05,
-        Phase::Fire => -0.55,
-        Phase::Recover => -0.25,
+    // The fist round the handle: four fingers wrapped under it and stacked along it on the near side, the thumb along
+    // its top towards the guard, the heel at the pommel end.
+    let face = [g.p(1.95, -0.62, 0.75), g.p(1.95, -0.62, -0.45), g.p(-1.55, -0.62, -0.45), g.p(-1.55, -0.62, 0.75)];
+    let hk = GripHand::unit_for(&face);
+    let hand = GripHand {
+        face,
+        trigger: None,
+        thumb_tip: g.p(2.3, -0.5, -0.8),
+        heel: (g.p(0.6, 0.55, 0.25), 2.6 * hk, 1.35 * hk),
+        arm_exit: RIGHT_EXIT,
+        thumb_len: 2.6,
+        bow: -0.04,
+        web_heel: false,
+        k: hk,
+        tense: if f == Phase::Fire { 1.0 } else { 0.0 },
     };
-    let _ = tilt;
-    grip_fist(ink, hc, k, g.p(2.2, -0.3, -0.9), (1.0, 0.9));
+    hand.draw(ink);
 }

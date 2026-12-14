@@ -198,13 +198,10 @@ impl Solid {
             if pts.len() < 3 {
                 continue;
             }
-            let face = poly(&pts);
+            // Faces with softened corners: the inked, slightly rubbery solids of the period style.
+            let face = soft(&pts, round * 0.5);
             ink.fill_in(&face, shade(base, n), &m);
-            let mut closed = pts.clone();
-            closed.push(pts[0]);
-            if let Some(p) = polyline(&closed) {
-                ink.stroke_in(&p, lw * 0.32, INK, &m);
-            }
+            ink.stroke_in(&face, lw * 0.32, INK, &m);
             detail(ink, &pts, n);
         }
         ink.stroke(&sil, lw * 0.55, INK);
