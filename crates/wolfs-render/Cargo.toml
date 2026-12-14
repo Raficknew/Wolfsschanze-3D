@@ -3,9 +3,15 @@ name = "wolfs-render"
 version = "0.1.0"
 edition.workspace = true
 license.workspace = true
-description = "STAND-IN for the parallel render worker's crate (same API); dropped at merge."
+description = "Wolfsschanze 3D renderer: wgpu, black-and-white ink style, film effects."
 
 [dependencies]
 wolfs-sim = { path = "../wolfs-sim" }
 wolfs-game = { path = "../wolfs-game" }
-wgpu = "31"
+# Backends: GLES for native previews (EGL, Mesa llvmpipe), WebGPU and WebGL2 in the browser.
+wgpu = { version = "31", default-features = false, features = ["std", "wgsl", "gles", "webgpu", "webgl"] }
+bytemuck = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+pollster = "0.4"
+png = "0.18"
