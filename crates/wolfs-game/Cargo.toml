@@ -1,0 +1,14 @@
+[package]
+name = "wolfs-game"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+description = "Platform-free game logic of Wolfsschanze: session, saves, options, menus, input commands, tactics advisor and the event consumers that drive view and sound. No browser code."
+
+[dependencies]
+wolfs-sim = { path = "../wolfs-sim" }
+# tan for the crosshair gap, as fdlibm computes it in the browser.
+libm = "0.2"
+# Saves, options and the tactics server's JSON.
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
