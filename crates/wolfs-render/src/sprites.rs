@@ -522,8 +522,23 @@ fn draw_weapon(c: &mut Canvas, id: WeaponId, frame: WeaponFrame) {
     }
 }
 
+/// One atlas frame before packing: its key, its image (grey + alpha) and its world width and height.
+#[derive(Clone, Debug)]
+pub struct FrameArt {
+    pub key: SpriteKey,
+    pub image: RgbaImage,
+    pub world_w: f32,
+    pub world_h: f32,
+}
+
 /// The stage-2 atlas: ink placeholder silhouettes for every key the renderer asks for.
 pub fn placeholder_atlas() -> Atlas {
+    pack_frames(placeholder_frames())
+}
+
+/// Every key the renderer asks for, drawn as a placeholder silhouette. Also the reference list of keys a real art
+/// set must cover.
+pub fn placeholder_frames() -> Vec<FrameArt> {
     let mut entries: Vec<(SpriteKey, Canvas, f32, f32)> = Vec::new();
     let px = |v: f32| (v * PX).ceil() as usize;
     for kind in [ActorKind::Guard, ActorKind::Soldier, ActorKind::Dog, ActorKind::Boss] {
@@ -579,30 +594,34 @@ pub fn placeholder_atlas() -> Atlas {
             entries.push((SpriteKey::Weapon(id, f), c, 0.0, 0.0));
         }
     }
-    pack(entries)
+    entries
+        .into_iter()
+        .map(|(key, c, world_w, world_h)| FrameArt {
+            key,
+            image: RgbaImage { width: c.w as u32, height: c.h as u32, data: c.to_rgba() },
+            world_w,
+            world_h,
+        })
+        .collect()
 }
 
-/// Packs canvases into one atlas image (2 texel transparent gutters).
-fn pack(entries: Vec<(SpriteKey, Canvas, f32, f32)>) -> Atlas {
+/// Packs frames into one atlas image, 2048 texels wide (2 texel transparent gutters).
+pub fn pack_frames(entries: Vec<FrameArt>) -> Atlas {
     const W: usize = 2048;
     let mut packer = Packer { w: W, x: 0, y: 0, row_h: 0, pad: 2 };
-    let places: Vec<(usize, usize)> = entries.iter().map(|(_, c, _, _)| packer.place(c.w, c.h)).collect();
+    let places: Vec<(usize, usize)> =
+        entries.iter().map(|f| packer.place(f.image.width as usize, f.image.height as usize)).collect();
     let height = (packer.y + packer.row_h + 2).next_power_of_two();
     let mut image = RgbaImage::new(W as u32, height as u32);
     let mut frames = HashMap::new();
-    for ((key, c, ww, wh), (x, y)) in entries.into_iter().zip(places) {
-        let rgba = c.to_rgba();
-        for row in 0..c.h {
+    for (f, (x, y)) in entries.into_iter().zip(places) {
+        let (w, h) = (f.image.width as usize, f.image.height as usize);
+        for row in 0..h {
             let dst = ((y + row) * W + x) * 4;
-            image.data[dst..dst + c.w * 4].copy_from_slice(&rgba[row * c.w * 4..(row + 1) * c.w * 4]);
+            image.data[dst..dst + w * 4].copy_from_slice(&f.image.data[row * w * 4..(row + 1) * w * 4]);
         }
-        let uv = [
-            x as f32 / W as f32,
-            y as f32 / height as f32,
-            (x + c.w) as f32 / W as f32,
-            (y + c.h) as f32 / height as f32,
-        ];
-        frames.insert(key, AtlasFrame { uv, world_w: ww, world_h: wh });
+        let uv = [x as f32 / W as f32, y as f32 / height as f32, (x + w) as f32 / W as f32, (y + h) as f32 / height as f32];
+        frames.insert(f.key, AtlasFrame { uv, world_w: f.world_w, world_h: f.world_h });
     }
     Atlas { image, frames }
 }

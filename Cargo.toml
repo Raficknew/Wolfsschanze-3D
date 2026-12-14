@@ -4,6 +4,7 @@ members = [
     "crates/wolfs-sim",
     "crates/wolfs-game",
     "crates/wolfs-render",
+    "crates/wolfs-art",
     "crates/wolfs-overlay",
     "crates/wolfs-audio",
     "crates/wolfs-web",
