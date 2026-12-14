@@ -118,7 +118,6 @@ fn no_levels_is_an_error() {
 }
 
 #[test]
-#[ignore = "needs sim"]
 fn a_new_session_starts_the_first_level_and_saves() {
     let mut store = MemoryStore::new();
     let s = Session::new(levels(), &mut store, None, 1, None).unwrap();
@@ -130,7 +129,6 @@ fn a_new_session_starts_the_first_level_and_saves() {
 }
 
 #[test]
-#[ignore = "needs sim"]
 fn boots_from_a_save_and_ignores_a_save_for_a_missing_level() {
     let from = SaveData { level_index: 1, loadout: Loadout { health: 40, ammo: 30, weapons: vec![WeaponId::Knife, WeaponId::Pistol, WeaponId::Lmg], current: WeaponId::Lmg } };
     let s = Session::new(levels(), &mut MemoryStore::new(), Some(&from), 1, None).unwrap();
@@ -145,7 +143,6 @@ fn boots_from_a_save_and_ignores_a_save_for_a_missing_level() {
 }
 
 #[test]
-#[ignore = "needs sim"]
 fn restart_restores_the_start_loadout_and_reuses_the_parsed_level() {
     let mut s = Session::new(levels(), &mut MemoryStore::new(), None, 1, None).unwrap();
     let first = s.world.level.clone();
@@ -162,7 +159,6 @@ fn restart_restores_the_start_loadout_and_reuses_the_parsed_level() {
 }
 
 #[test]
-#[ignore = "needs sim"]
 fn next_level_saves_and_carries_the_loadout_and_past_the_last_a_new_episode_starts() {
     let mut store = MemoryStore::new();
     let mut s = Session::new(levels(), &mut store, None, 1, None).unwrap();
@@ -191,7 +187,6 @@ fn next_level_saves_and_carries_the_loadout_and_past_the_last_a_new_episode_star
 }
 
 #[test]
-#[ignore = "needs sim"]
 fn a_single_level_campaign_wraps_onto_itself() {
     let mut store = MemoryStore::new();
     write_save(&mut store, &SaveData { level_index: 0, loadout: give() });
@@ -206,7 +201,6 @@ fn a_single_level_campaign_wraps_onto_itself() {
 }
 
 #[test]
-#[ignore = "needs sim"]
 fn a_dev_loadout_replaces_the_start_loadout_of_the_first_level_and_every_restart() {
     let mut store = MemoryStore::new();
     let mut s = Session::new(levels(), &mut store, None, 1, Some(give())).unwrap();

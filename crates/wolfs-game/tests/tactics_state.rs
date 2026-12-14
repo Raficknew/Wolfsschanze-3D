@@ -33,7 +33,6 @@ fn pair(w: &mut World, a: usize, b: usize) {
 }
 
 #[test]
-#[ignore = "needs sim"]
 fn lone_chase_fixture() {
     let mut w = test_level();
     assert_eq!(w.enemies[0].pos, Vec2::new(5.5, 1.5));
@@ -49,7 +48,6 @@ fn lone_chase_fixture() {
 }
 
 #[test]
-#[ignore = "needs sim"]
 fn pair_heard_fixture() {
     let mut w = test_level();
     w.enemies[2].pos = Vec2::new(17.5, 2.5);
@@ -71,7 +69,6 @@ fn pair_heard_fixture() {
 }
 
 #[test]
-#[ignore = "needs sim"]
 fn pair_alarm_fixture() {
     let mut w = test_level();
     w.enemies[2].pos = Vec2::new(6.5, 2.5);

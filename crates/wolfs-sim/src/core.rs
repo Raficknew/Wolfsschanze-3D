@@ -169,6 +169,7 @@ pub fn js_sign(x: f64) -> f64 {
 
 /// Port of fdlibm's sin and cos as V8 ships them (src/base/ieee754.cc). musl's versions, which the `libm` crate
 /// follows, use a different cosine kernel and differ from V8 in the last bit for some angles.
+#[allow(clippy::excessive_precision, clippy::approx_constant, clippy::eq_op)]
 mod fdlibm {
     #[inline]
     fn hi(x: f64) -> i32 {

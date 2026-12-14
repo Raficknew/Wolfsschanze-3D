@@ -263,7 +263,6 @@ fn ask_all(a: &mut Advisor, w: &World) {
 }
 
 #[test]
-#[ignore = "needs sim"]
 fn one_request_in_flight_across_all_squads() {
     let (mut a, _) = connected();
     let mut w = chase_world();
@@ -282,7 +281,6 @@ fn one_request_in_flight_across_all_squads() {
 }
 
 #[test]
-#[ignore = "needs sim"]
 fn picks_never_asked_squads_first_then_the_oldest() {
     let (mut a, _) = connected();
     let mut w = chase_world();
@@ -313,7 +311,6 @@ fn picks_never_asked_squads_first_then_the_oldest() {
 }
 
 #[test]
-#[ignore = "needs sim"]
 fn timeouts_and_http_errors_free_the_slot() {
     let (mut a, clock) = connected();
     let w = chase_world();
@@ -333,7 +330,6 @@ fn timeouts_and_http_errors_free_the_slot() {
 }
 
 #[test]
-#[ignore = "needs sim"]
 fn period_and_answer_age() {
     let (mut a, _) = connected();
     let mut w = chase_world();
@@ -362,7 +358,6 @@ fn period_and_answer_age() {
 }
 
 #[test]
-#[ignore = "needs sim"]
 fn a_network_error_stops_requests_until_the_next_level() {
     let (mut a, _) = connected();
     let mut w = chase_world();
@@ -387,7 +382,6 @@ fn a_network_error_stops_requests_until_the_next_level() {
 }
 
 #[test]
-#[ignore = "needs sim"]
 fn answers_from_a_previous_epoch_or_after_switching_off_are_dropped() {
     let (mut a, _) = connected();
     let w = chase_world();
@@ -417,7 +411,6 @@ fn answers_from_a_previous_epoch_or_after_switching_off_are_dropped() {
 }
 
 #[test]
-#[ignore = "needs sim"]
 fn http_errors_and_bad_answers_are_dropped_and_logged_answers_carry_the_send_time_intent() {
     let (mut a, clock) = connected();
     let mut w = chase_world();

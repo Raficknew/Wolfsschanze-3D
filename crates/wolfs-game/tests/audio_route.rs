@@ -210,7 +210,6 @@ fn footsteps_every_step_distance_and_teleports_reset() {
 }
 
 #[test]
-#[ignore = "needs sim"]
 fn footsteps_while_walking_through_the_sim() {
     let mut w = wolfs_sim::sim::create_world(common::level(), 1, &wolfs_sim::sim::default_loadout());
     let mut s = Fake::default();
