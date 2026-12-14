@@ -6,6 +6,7 @@ pub mod audio_route;
 pub mod dev;
 pub mod feedback;
 pub mod flow;
+pub mod frame;
 pub mod input;
 pub mod jsnum;
 pub mod options;
