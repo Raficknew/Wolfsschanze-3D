@@ -206,7 +206,7 @@ fn loses_the_player_searches_then_stands() {
     }
     assert_eq!(w.enemies[0].state, AiState::Stand);
     let secs = f64::from(search_ticks) / 60.0;
-    assert!(secs >= SEARCH_TIME && secs <= SEARCH_TIME + 3.0 / 60.0);
+    assert!((SEARCH_TIME..=SEARCH_TIME + 3.0 / 60.0).contains(&secs));
     assert!(angles.len() > 20);
     assert_eq!(w.enemies[0].pos, at);
 }
