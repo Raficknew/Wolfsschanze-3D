@@ -422,3 +422,17 @@ fn text_is_ascii_english() {
     assert_eq!(text::locked_text(KeyKind::Iron), "Locked. You need the iron key.");
     assert_eq!(text::LIFT_LOCKED, "The lift is locked.");
 }
+
+#[test]
+fn menu_music_plays_on_the_title_its_options_and_the_intro_only() {
+    use wolfs_game::ui::screens::{OptionsFrom, Screen, menu_music_on};
+    for from in [OptionsFrom::Title, OptionsFrom::Paused] {
+        assert!(menu_music_on(Screen::Title, from));
+        assert!(menu_music_on(Screen::Intro, from));
+        for s in [Screen::Playing, Screen::Paused, Screen::Dead, Screen::Summary] {
+            assert!(!menu_music_on(s, from), "{s:?}");
+        }
+    }
+    assert!(menu_music_on(Screen::Options, OptionsFrom::Title));
+    assert!(!menu_music_on(Screen::Options, OptionsFrom::Paused), "options over a paused game stay quiet");
+}

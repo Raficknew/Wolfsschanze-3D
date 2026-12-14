@@ -135,3 +135,58 @@ fn siren_off_stops_the_loop_and_on_restarts_it() {
     s.siren(true);
     assert_eq!(rec.borrow().count(Kind::Osc), 4);
 }
+
+#[test]
+fn menu_music_waits_for_unlock_then_loops_one_buffer_fading_in_and_out() {
+    let (mut s, rec, _, _) = sink(false, true);
+    let renders = Rc::new(RefCell::new(0));
+    let r2 = Rc::clone(&renders);
+    s.set_music_source(Box::new(move || {
+        *r2.borrow_mut() += 1;
+        vec![0.1; 64]
+    }));
+    s.menu_music(true);
+    assert_eq!(*renders.borrow(), 0, "no context yet: nothing rendered or played");
+    s.unlock();
+    let music_src = |rec: &Shared| {
+        rec.borrow().nodes.iter().enumerate().filter(|(_, n)| n.kind == Kind::Src && n.looping).map(|(i, _)| i).collect::<Vec<_>>()
+    };
+    let srcs = music_src(&rec);
+    assert_eq!(srcs.len(), 1, "the remembered request starts on unlock");
+    assert_eq!(rec.borrow().pcm_buffers, vec![64]);
+    let gain = match rec.borrow().nodes[srcs[0]].to[0] {
+        support::Target::Node(g) => g,
+        _ => panic!("the source feeds a gain"),
+    };
+    {
+        let r = rec.borrow();
+        assert_eq!(r.nodes[srcs[0]].start_at.len(), 1);
+        assert_eq!(r.nodes[gain].gains.first().copied(), Some(0.0001), "fades in from silence");
+        assert_eq!(r.nodes[gain].gains.last().copied(), Some(wolfs_audio::sink::MUSIC_LEVEL));
+    }
+    // Asking again while it plays changes nothing.
+    s.menu_music(true);
+    assert_eq!(music_src(&rec).len(), 1);
+    s.menu_music(false);
+    {
+        let r = rec.borrow();
+        assert_eq!(r.nodes[srcs[0]].stop_at.len(), 1, "stopped after the fade");
+        assert_eq!(r.nodes[gain].gains.last().copied(), Some(0.0001), "faded out");
+    }
+    // Back on: a new source from the same buffer; the loop is rendered once.
+    s.menu_music(true);
+    assert_eq!(music_src(&rec).len(), 2);
+    assert_eq!(rec.borrow().pcm_buffers.len(), 1);
+    assert_eq!(*renders.borrow(), 1);
+}
+
+#[test]
+fn menu_music_off_before_unlock_never_plays() {
+    let (mut s, rec, _, _) = sink(false, true);
+    s.set_music_source(Box::new(|| vec![0.1; 8]));
+    s.menu_music(true);
+    s.menu_music(false);
+    s.unlock();
+    assert!(rec.borrow().pcm_buffers.is_empty());
+    assert!(!rec.borrow().nodes.iter().any(|n| n.looping));
+}

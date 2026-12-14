@@ -11,6 +11,11 @@ use crate::graph::{Filter, Graph, Param, Wave};
 use crate::sfx::play_recipe;
 
 const SIREN_LEVEL: f64 = 0.18;
+/// Gain of the menu music under the master volume (the loop itself is about -20 dBFS RMS).
+pub const MUSIC_LEVEL: f64 = 0.8;
+/// Seconds the menu music takes to come in and to go.
+pub const MUSIC_FADE_IN: f64 = 1.5;
+pub const MUSIC_FADE_OUT: f64 = 0.8;
 
 /// Decoded samples by id; filled asynchronously after unlock.
 pub type SampleMap<B> = Rc<RefCell<HashMap<SampleId, B>>>;
@@ -20,6 +25,14 @@ pub type SampleMap<B> = Rc<RefCell<HashMap<SampleId, B>>>;
 pub type Factory<G> = Box<dyn FnMut() -> Option<G>>;
 /// Starts loading every sample into the map; called once, right after the context is created.
 pub type Loader<G> = Box<dyn FnMut(&mut G, SampleMap<<G as Graph>::Buffer>)>;
+
+/// Renders the menu music's PCM (mono, `crate::music::SAMPLE_RATE`); called once, when the music first plays.
+pub type MusicSource = Box<dyn FnMut() -> Vec<f32>>;
+
+struct Music<N> {
+    gain: N,
+    src: N,
+}
 
 struct Siren<N> {
     gain: N,
@@ -39,6 +52,12 @@ pub struct SinkCore<G: Graph> {
     want_siren: bool,
     siren: Option<Siren<G::Node>>,
     samples: SampleMap<G::Buffer>,
+    music_source: MusicSource,
+    music_pcm: Option<Vec<f32>>,
+    /// The music's buffer in the current context.
+    music_buffer: Option<G::Buffer>,
+    want_music: bool,
+    music: Option<Music<G::Node>>,
 }
 
 impl<G: Graph> SinkCore<G> {
@@ -54,6 +73,64 @@ impl<G: Graph> SinkCore<G> {
             want_siren: false,
             siren: None,
             samples: Rc::new(RefCell::new(HashMap::new())),
+            music_source: Box::new(crate::music::render_menu_theme),
+            music_pcm: None,
+            music_buffer: None,
+            want_music: false,
+            music: None,
+        }
+    }
+
+    /// Replaces what renders the menu music (tests use a short stand-in; rendering the real loop takes a while in a
+    /// debug build).
+    pub fn set_music_source(&mut self, source: MusicSource) {
+        self.music_source = source;
+        self.music_pcm = None;
+    }
+
+    fn start_music(&mut self) {
+        if self.ctx.is_none() || self.master.is_none() {
+            return;
+        }
+        if self.music_buffer.is_none() {
+            let pcm = self.music_pcm.get_or_insert_with(|| (self.music_source)());
+            let (Some(c), true) = (self.ctx.as_mut(), !pcm.is_empty()) else { return };
+            self.music_buffer = Some(c.create_pcm_buffer(pcm, crate::music::SAMPLE_RATE));
+        }
+        let (Some(c), Some(master), Some(buf)) = (self.ctx.as_mut(), self.master.as_ref(), self.music_buffer.as_ref())
+        else {
+            return;
+        };
+        let src = c.create_sample_source(buf);
+        c.set_loop(&src, true);
+        let gain = c.create_gain();
+        let now = c.current_time();
+        c.set_value_at(&gain, Param::Gain, 0.0001, now);
+        c.linear_ramp(&gain, Param::Gain, MUSIC_LEVEL, now + MUSIC_FADE_IN);
+        c.connect(&src, &gain);
+        c.connect(&gain, master);
+        c.start(&src, 0.0, None);
+        self.music = Some(Music { gain, src });
+    }
+
+    fn stop_music(&mut self) {
+        let (Some(c), Some(m)) = (self.ctx.as_mut(), self.music.take()) else { return };
+        let t = c.current_time();
+        c.cancel_scheduled(&m.gain, Param::Gain, t);
+        let v = c.value(&m.gain, Param::Gain);
+        c.set_value_at(&m.gain, Param::Gain, v, t);
+        c.linear_ramp(&m.gain, Param::Gain, 0.0001, t + MUSIC_FADE_OUT);
+        c.stop(&m.src, t + MUSIC_FADE_OUT + 0.05);
+    }
+
+    fn sync_music(&mut self) {
+        if self.ctx.is_none() {
+            return;
+        }
+        if self.want_music && self.music.is_none() {
+            self.start_music();
+        } else if !self.want_music && self.music.is_some() {
+            self.stop_music();
         }
     }
 
@@ -149,6 +226,7 @@ impl<G: Graph> AudioSink for SinkCore<G> {
             self.master = Some(master);
             self.sfx_bus = Some(bus);
             self.sync_siren();
+            self.sync_music();
             let samples = Rc::clone(&self.samples);
             if let Some(c) = self.ctx.as_mut() {
                 (self.loader)(c, samples);
@@ -184,6 +262,11 @@ impl<G: Graph> AudioSink for SinkCore<G> {
     fn siren(&mut self, on: bool) {
         self.want_siren = on;
         self.sync_siren();
+    }
+
+    fn menu_music(&mut self, on: bool) {
+        self.want_music = on;
+        self.sync_music();
     }
 
     fn set_volume(&mut self, v: f64) {

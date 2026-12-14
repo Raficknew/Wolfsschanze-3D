@@ -79,6 +79,8 @@ pub trait AudioSink {
     fn play_sample(&mut self, id: SampleId, gain: f64, pan: f64, rate: f64, fallback: SfxId);
     /// The siren loop on or off.
     fn siren(&mut self, on: bool);
+    /// The title-menu music on or off (fades). A sink without music ignores it.
+    fn menu_music(&mut self, _on: bool) {}
     fn set_volume(&mut self, v: f64);
     /// Creates/resumes the audio context; must be called from a user gesture.
     fn unlock(&mut self);

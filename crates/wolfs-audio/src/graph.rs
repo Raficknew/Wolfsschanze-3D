@@ -58,6 +58,10 @@ pub trait Graph {
     fn create_noise_source(&mut self) -> (Self::Node, f64);
     /// A buffer source playing `buffer`.
     fn create_sample_source(&mut self, buffer: &Self::Buffer) -> Self::Node;
+    /// A mono buffer holding `pcm` at `sample_rate` (the menu music).
+    fn create_pcm_buffer(&mut self, pcm: &[f32], sample_rate: u32) -> Self::Buffer;
+    /// `AudioBufferSourceNode.loop = on`.
+    fn set_loop(&mut self, node: &Self::Node, on: bool);
 
     /// `param.value = v`
     fn set_value(&mut self, node: &Self::Node, param: Param, v: f64);

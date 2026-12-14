@@ -82,6 +82,9 @@ impl AudioSink for SinkLog {
     fn unlock(&mut self) {
         self.calls.borrow_mut().push("unlock".into());
     }
+    fn menu_music(&mut self, on: bool) {
+        self.calls.borrow_mut().push(format!("music {on}"));
+    }
 }
 
 /// A store the test can read after the app took ownership of its copy.
@@ -399,4 +402,22 @@ fn finished_network_calls_reach_the_advisor_on_the_next_frame() {
     assert_eq!(app.tactics_status(), TacticsStatus::Checking);
     app.frame(16.0);
     assert_eq!(app.tactics_status(), TacticsStatus::Denied);
+}
+
+#[test]
+fn menu_music_plays_on_the_title_and_intro_and_stops_for_play_sending_only_changes() {
+    let mut h = Harness::new("");
+    h.frame(0.016);
+    h.frame(0.016);
+    let music = |h: &Harness| h.sink.calls.borrow().iter().filter(|c| c.starts_with("music")).cloned().collect::<Vec<_>>();
+    assert_eq!(music(&h), vec!["music true"], "on at the title, sent once");
+    h.start_playing();
+    h.frame(0.016);
+    h.frame(0.016);
+    assert_eq!(music(&h), vec!["music true", "music false"], "off in play");
+    h.page.locked.set(false);
+    h.app.on_pointer_lock_change();
+    h.frame(0.016);
+    assert_eq!(h.app.ui.screen, Screen::Paused);
+    assert_eq!(music(&h).len(), 2, "the pause stays quiet");
 }

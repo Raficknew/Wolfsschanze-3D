@@ -162,6 +162,19 @@ impl Graph for WebGraph {
         WebNode::Source(src)
     }
 
+    fn create_pcm_buffer(&mut self, pcm: &[f32], sample_rate: u32) -> AudioBuffer {
+        let len = pcm.len().max(1) as u32;
+        let buf = self.ctx.create_buffer(1, len, sample_rate as f32).expect("createBuffer");
+        let _ = buf.copy_to_channel(pcm, 0);
+        buf
+    }
+
+    fn set_loop(&mut self, node: &WebNode, on: bool) {
+        if let WebNode::Source(src) = node {
+            src.set_loop(on);
+        }
+    }
+
     fn set_value(&mut self, node: &WebNode, param: Param, v: f64) {
         if let Some(p) = node.param(param) {
             p.set_value(v as f32);

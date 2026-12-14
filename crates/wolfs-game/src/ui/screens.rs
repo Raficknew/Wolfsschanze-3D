@@ -34,6 +34,16 @@ pub enum OptionsFrom {
     Paused,
 }
 
+/// Whether the title-menu music plays on `screen`: on the title, the options opened from the title and the intro
+/// card; off in play, the pause (and options from the pause), death and the summary.
+pub fn menu_music_on(screen: Screen, options_from: OptionsFrom) -> bool {
+    match screen {
+        Screen::Title | Screen::Intro => true,
+        Screen::Options => options_from == OptionsFrom::Title,
+        Screen::Playing | Screen::Paused | Screen::Dead | Screen::Summary => false,
+    }
+}
+
 impl OptionsFrom {
     pub fn screen(self) -> Screen {
         match self {

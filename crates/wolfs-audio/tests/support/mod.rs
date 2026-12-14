@@ -40,6 +40,9 @@ pub struct Rec {
     pub start_at: Vec<f64>,
     pub stop_at: Vec<f64>,
     pub sample: Option<u32>,
+    pub looping: bool,
+    /// Gain values set or scheduled, in order.
+    pub gains: Vec<f64>,
 }
 
 impl Rec {
@@ -56,6 +59,8 @@ impl Rec {
             start_at: Vec::new(),
             stop_at: Vec::new(),
             sample: None,
+            looping: false,
+            gains: Vec::new(),
         }
     }
 }
@@ -66,6 +71,8 @@ pub struct Recorder {
     pub contexts: u32,
     pub resumes: u32,
     pub noise_buffers: u32,
+    /// Lengths of the PCM buffers created (the menu music).
+    pub pcm_buffers: Vec<usize>,
 }
 
 impl Recorder {
@@ -117,6 +124,7 @@ impl MockGraph {
                 }
             }
             Param::PlaybackRate => rec.playback_rate.push(v),
+            Param::Gain => rec.gains.push(v),
             _ => {}
         }
     }
@@ -165,6 +173,14 @@ impl Graph for MockGraph {
         let n = self.add(Kind::Src);
         self.rec.borrow_mut().nodes[n].sample = Some(*buffer);
         n
+    }
+    fn create_pcm_buffer(&mut self, pcm: &[f32], _sample_rate: u32) -> u32 {
+        let mut r = self.rec.borrow_mut();
+        r.pcm_buffers.push(pcm.len());
+        1000 + r.pcm_buffers.len() as u32
+    }
+    fn set_loop(&mut self, node: &usize, on: bool) {
+        self.rec.borrow_mut().nodes[*node].looping = on;
     }
     fn set_value(&mut self, node: &usize, param: Param, v: f64) {
         self.log_freq(*node, param, v, false, false);

@@ -18,7 +18,7 @@ use wolfs_game::tactics::log::TacticsLog;
 use wolfs_game::tactics::{LoopbackPermission, TacticsStatus};
 use wolfs_game::tactics_host::TacticsHost;
 use wolfs_game::ui::menu::{UiResult, UiState, enter_from_play, initial_ui, ui_key, ui_pointer};
-use wolfs_game::ui::screens::{OptionsFrom, Screen, ScreenEvent, next_screen};
+use wolfs_game::ui::screens::{OptionsFrom, Screen, ScreenEvent, menu_music_on, next_screen};
 use wolfs_game::ui::summary::summary_rows;
 use wolfs_game::ui::text;
 use wolfs_game::ui::summary::SummaryRow;
@@ -171,6 +171,8 @@ pub struct GameApp<P: Platform, I: IoQueue> {
     pub tactics: TacticsHost<TacticsAdvisor<I>>,
     gamma: f64,
     clock: FrameClock,
+    /// What the sink was last told about the menu music (only changes are sent).
+    music_sent: Option<bool>,
 }
 
 impl<P: Platform, I: IoQueue> GameApp<P, I> {
@@ -209,6 +211,7 @@ impl<P: Platform, I: IoQueue> GameApp<P, I> {
             tactics: TacticsHost::new(TacticsAdvisor::new(io)),
             gamma: options.gamma,
             clock: FrameClock::new(now_ms),
+            music_sent: None,
         };
         app.ui.has_save = app.has_save();
         app.apply_options(options);
@@ -506,6 +509,16 @@ impl<P: Platform, I: IoQueue> GameApp<P, I> {
     }
 
     /// Fighting squads, for the F4 log header.
+    /// Title-menu music on the title, its options and the intro, off elsewhere. The sink remembers a request made
+    /// before the first key or click and starts the music on unlock.
+    fn sync_menu_music(&mut self) {
+        let want = menu_music_on(self.ui.screen, self.ui.options_from);
+        if self.music_sent != Some(want) {
+            self.sink.menu_music(want);
+            self.music_sent = Some(want);
+        }
+    }
+
     pub fn fighting_squads(&self) -> usize {
         self.session.as_ref().map_or(0, |s| squads(&s.world).len())
     }
@@ -513,6 +526,7 @@ impl<P: Platform, I: IoQueue> GameApp<P, I> {
     /// One animation frame at `now_ms` (`performance.now()`): the sim steps due (only while playing with the pointer
     /// locked), then what to draw.
     pub fn frame(&mut self, now_ms: f64) -> FramePlan {
+        self.sync_menu_music();
         self.pump_tactics();
         self.log_decisions();
         let paused = !(self.session.is_some() && self.ui.screen == Screen::Playing && self.locked());

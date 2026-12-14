@@ -5,6 +5,7 @@
 //! The four recordings in `assets/` must be served unchanged under the URL given to [`WebAudioSink::new`].
 
 pub mod graph;
+pub mod music;
 pub mod samples;
 pub mod sfx;
 pub mod sink;
