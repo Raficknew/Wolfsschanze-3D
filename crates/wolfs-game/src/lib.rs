@@ -2,6 +2,7 @@
 //! `src/platform` and the event consumers of `src/render` and `src/audio`). Nothing here touches the browser: the web
 //! crate wires these to the DOM, Web Audio, localStorage and fetch.
 
+pub mod image;
 pub mod audio_route;
 pub mod dev;
 pub mod feedback;
