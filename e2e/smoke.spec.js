@@ -34,6 +34,8 @@ async function readCanvas(page) {
 }
 
 test('smoke: title → New Game → intro → playing, the canvas draws and stays live, no console errors', async ({ page }) => {
+  // Headless CI renders WebGL2 on SwiftShader (CPU): frames and screenshots are slow there.
+  test.setTimeout(180000);
   const errors = [];
   page.on('console', (msg) => {
     if (msg.type() === 'error') errors.push(`console: ${msg.text()}`);
@@ -41,14 +43,18 @@ test('smoke: title → New Game → intro → playing, the canvas draws and stay
   page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
 
   await page.goto('/');
-  await expect.poll(async () => (await readCanvas(page)).spread, { timeout: 20000 }).toBeGreaterThan(10);
+  await expect
+    .poll(async () => (await readCanvas(page)).spread, { message: `title never drew; errors: ${errors}`, timeout: 60000 })
+    .toBeGreaterThan(10);
   const title = await readCanvas(page);
   expect(title.w).toBeGreaterThan(300);
   expect(errors).toEqual([]);
 
   // New Game → intro: a different screen.
   await page.keyboard.press('Enter');
-  await expect.poll(async () => (await readCanvas(page)).hash).not.toBe(title.hash);
+  await expect
+    .poll(async () => (await readCanvas(page)).hash, { message: `Enter did not change the screen; errors: ${errors}`, timeout: 30000 })
+    .not.toBe(title.hash);
 
   // The intro takes only a fresh key at least 0.5 s after it appeared; then the level (unlocked play: headless
   // Chromium refuses the pointer lock, so the world is drawn with "Click to play" and the sim paused).
