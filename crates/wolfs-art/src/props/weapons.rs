@@ -201,6 +201,20 @@ fn back_face(g: &Gun, n: V3) -> bool {
 
 /// The pistol's eye: a shorter focal length, the gun close to it and along the view.
 const PISTOL_EYE: Eye = Eye { aim: AIM, f: 118.0 };
+/// Where the back of the slide is (right, down, ahead of the eye) and how far ahead its barrel line meets the
+/// crosshair: low and to the right, so the muzzle sits a little below-right of the crosshair and the gun runs in from
+/// the lower right towards it.
+const PISTOL_REAR: V3 = [4.0, 1.4, 14.2];
+const PISTOL_AHEAD: f32 = 75.0;
+/// A slight clockwise cant.
+const PISTOL_ROLL: f32 = 4.0;
+/// How far the grip reaches below the slide's axis.
+const PISTOL_GRIP_DROP: f32 = 2.6;
+/// Where the pistol arm leaves the frame: out of the right edge low down, so the forearm runs diagonally across the
+/// lower right instead of straight down out of sight.
+/// The pistol forearm's half-width in hand units: a chunky rubber-hose arm that carries the corner.
+const PISTOL_ARM: f32 = 1.75;
+const PISTOL_ARM_EXIT: Pt = (WEAPON_PX.0 + 2.0, WEAPON_PX.1 + 9.0);
 
 /// The service semi-automatic held out ahead at the lower right, pointing into the screen: nearest and biggest is the
 /// rounded back of the slide (notched rear sight, curled hammer spur); the slide's top runs away from the eye and
@@ -208,7 +222,7 @@ const PISTOL_EYE: Eye = Eye { aim: AIM, f: 118.0 };
 /// grip in the right hand, the forearm running out to the corner.
 fn pistol(ink: &mut Ink, f: Phase) {
     let eye = PISTOL_EYE;
-    let g = gun_seen(eye, [2.9, 0.35, 12.3], 60.0, f, 0.45, 4.0);
+    let g = gun_seen(eye, PISTOL_REAR, PISTOL_AHEAD, f, 0.45, PISTOL_ROLL);
     let slide_back = match f {
         Phase::Fire => 0.9,
         Phase::Recover => 0.0,
@@ -226,7 +240,7 @@ fn pistol(ink: &mut Ink, f: Phase) {
     // Front sight, a rounded blade far away on the slide's nose.
     Solid::gun_box(&g, len - 1.1 - slide_back, len - 0.5 - slide_back, -0.11, 0.11, -1.0, -0.7, 1.0).draw(ink, &eye, METAL, 0.3);
     // Grip, raked back under the rear, with a checkered panel on its near face.
-    let grip = grip_slab(&g, -0.7, 1.8, 0.75, -1.35, 1.05, 3.3, 0.62);
+    let grip = grip_slab(&g, -0.7, 1.8, 0.75, -1.25, 1.1, PISTOL_GRIP_DROP, 0.62);
     grip.draw_with(ink, &eye, WOOD_DARK, 1.2, |ink, q, n| {
         if left_face(&g, n) {
             grip_panel(ink, q, WOOD - 0.04);
@@ -282,20 +296,22 @@ fn pistol(ink: &mut Ink, f: Phase) {
         }
     });
     // The right hand round the grip, index finger on the trigger, thumb along the frame's near side.
-    let face = [g.p(1.75, -0.64, 0.95), g.p(-0.7, -0.64, 0.85), g.p(-1.35, -0.64, 3.3), g.p(1.05, -0.64, 3.3)];
+    let face = [g.p(1.75, -0.64, 0.95), g.p(-0.7, -0.64, 0.85), g.p(-1.25, -0.64, PISTOL_GRIP_DROP), g.p(1.1, -0.64, PISTOL_GRIP_DROP)];
     let hk = GripHand::unit_for(&face);
     let hand = GripHand {
         face,
         trigger: Some(trigger_tip),
         thumb_tip: g.p(3.9, -0.78, 0.62),
-        heel: ((0.0, 0.0), 1.3, 1.55),
-        arm_exit: RIGHT_EXIT,
+        heel: ((0.0, 0.0), 1.6, 1.8),
+        arm_exit: PISTOL_ARM_EXIT,
         thumb_len: 2.4,
         bow: 0.05,
+        arm: PISTOL_ARM,
         web_heel: true,
         k: hk,
         tense: if f == Phase::Fire { 1.0 } else { 0.0 },
     };
+    back_of_hand(ink, &g, PISTOL_GRIP_DROP, hk);
     hand.draw_hand(ink);
     // The guard's loop in front of the index finger, the thumb over the frame above it.
     let guard = [g.p(2.1, -0.62, 0.9), g.p(2.15, -0.62, 1.65), g.p(4.0, -0.62, 1.75), g.p(5.3, -0.62, 1.2), g.p(5.4, -0.62, 0.88)];
@@ -308,6 +324,42 @@ fn pistol(ink: &mut Ink, f: Phase) {
         Phase::Recover => smoke(ink, (tip.0 + 1.6, tip.1 - 0.6), 2.4),
         Phase::Idle => {}
     }
+}
+
+/// The back of the right hand closing round the pistol grip, seen from behind: it covers the grip's back strap and its
+/// right side, from the web under the slide's rear down to the wrist, with the knuckle ridge bulging along the right
+/// where the fingers turn round the front. Drawn before the rig's fingers and sleeve, which lie over it.
+fn back_of_hand(ink: &mut Ink, g: &Gun, drop: f32, k: f32) {
+    let lw = ink.line;
+    let p = |s: f32, x: f32, y: f32| g.p(s, x, y);
+    let outline = [
+        p(-0.55, -0.45, 0.62),
+        p(-0.45, 0.45, 0.6),
+        p(0.15, 1.1, 0.95),
+        p(0.35, 1.25, 1.6),
+        p(0.2, 1.2, 2.3),
+        p(-0.3, 1.05, drop + 0.15),
+        p(-1.2, 0.85, drop + 0.6),
+        p(-1.7, -0.1, drop + 0.7),
+        p(-1.35, -0.7, drop - 0.2),
+        p(-0.95, -0.72, 1.2),
+    ];
+    let shape = blob(&outline);
+    ink.shape_with(&shape, SKIN, lw * 1.15, |ink, m| {
+        // The right side turns away from the light; the knuckle row bulges along it, a crease and a gleam each.
+        let shade = blob(&[p(0.1, 1.15, 0.9), p(0.35, 1.3, 1.6), p(0.2, 1.25, 2.4), p(-0.4, 1.1, drop + 0.3), p(-0.5, 0.55, drop), p(-0.2, 0.6, 1.2)]);
+        ink.fill_in(&shade, SKIN_SHADE, m);
+        for i in 0..3 {
+            let y = 1.05 + i as f32 * 0.62;
+            let c = p(0.2, 1.08, y);
+            ink.curve_in(p(-0.05, 0.85, y - 0.25), (c.0 + 0.35 * k, c.1), p(-0.05, 0.85, y + 0.25), lw * 0.45, INK, m);
+            ink.curve_in(p(-0.2, 0.55, y - 0.18), p(-0.1, 0.62, y), p(-0.2, 0.55, y + 0.18), lw * 0.35, GLOW * 0.85, m);
+        }
+        // Two tendons running from the wrist up the back of the hand.
+        for x in [-0.15f32, 0.3] {
+            ink.curve_in(p(-1.2, x * 0.8, drop + 0.1), p(-0.85, x, drop - 0.7), p(-0.5, x + 0.2, 1.4), lw * 0.22, SKIN_DEEP, m);
+        }
+    });
 }
 
 // ---- Long guns -----------------------------------------------------------------------------------------------------
@@ -425,6 +477,7 @@ fn lmg(ink: &mut Ink, f: Phase) {
         arm_exit: RIGHT_EXIT,
         thumb_len: 1.9,
         bow: 0.05,
+        arm: 1.3,
         web_heel: true,
         k: hk,
         tense: if f == Phase::Fire { 1.0 } else { 0.0 },
@@ -462,6 +515,7 @@ fn long_grip(ink: &mut Ink, g: &Gun, f: Phase) {
         arm_exit: RIGHT_EXIT,
         thumb_len: 1.45,
         bow: 0.04,
+        arm: 1.3,
         web_heel: true,
         k: hk,
         tense: if f == Phase::Fire { 1.0 } else { 0.0 },
@@ -643,6 +697,7 @@ fn knife(ink: &mut Ink, f: Phase) {
         arm_exit: RIGHT_EXIT,
         thumb_len: 2.6,
         bow: -0.04,
+        arm: 1.3,
         web_heel: false,
         k: hk,
         tense: if f == Phase::Fire { 1.0 } else { 0.0 },

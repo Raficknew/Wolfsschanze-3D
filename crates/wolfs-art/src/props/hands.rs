@@ -177,6 +177,8 @@ pub struct GripHand {
     pub thumb_len: f32,
     /// How the forearm bows (fraction of its length, sideways).
     pub bow: f32,
+    /// The sleeve's half-width at the cuff, in hand units (1.3 for a forearm seen at the hand's distance).
+    pub arm: f32,
     /// The heel joins the web behind the grip's top (a pistol grip); false for a fist round a handle running into the
     /// screen (the knife), whose heel sits at the handle's end.
     pub web_heel: bool,
@@ -243,7 +245,7 @@ impl GripHand {
         // Forearm and cuff, behind everything.
         let (hc, rx, ry) = self.heel_at();
         let wrist = self.wrist();
-        sleeve(ink, wrist, self.arm_exit, 1.3 * k, self.bow);
+        sleeve(ink, wrist, self.arm_exit, self.arm * k, self.bow);
 
         // Heel and back of the hand: a soft mass from the web round the heel's centre to the wrist.
         let web = self.web();
