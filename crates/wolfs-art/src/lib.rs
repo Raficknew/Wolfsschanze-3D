@@ -38,5 +38,6 @@ mod tests {
     fn atlas_fits_webgl2() {
         let a = super::build_atlas();
         assert!(a.image.width <= 2048 && a.image.height <= 2048, "{}x{}", a.image.width, a.image.height);
+        assert!(a.weapons.width <= 2048 && a.weapons.height <= 2048, "weapons {}x{}", a.weapons.width, a.weapons.height);
     }
 }

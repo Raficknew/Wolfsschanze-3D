@@ -4,6 +4,8 @@ mod decor;
 mod ink;
 mod items;
 mod lamps;
+mod guns_side;
+mod view3d;
 mod weapons;
 
 use wolfs_render::sprites::{FrameArt, SpriteKey, View, WeaponFrame, decor_frame_px, item_frame_px};
@@ -117,6 +119,62 @@ mod tests {
                 })
             });
             assert!(found, "{id:?} has no barrel next to the crosshair");
+        }
+    }
+
+    #[test]
+    fn the_crosshair_stays_clear_outside_the_attack() {
+        // Seen from behind, the guns run into the screen towards the crosshair; at rest and while recovering from a
+        // shot (and the knife at rest) nothing comes within 6 sprite pixels of it (the widest crosshair, the hmg's,
+        // reaches 6.5 view pixels / 2 = 3.25 px plus its arms). Only the shot's own burst and the knife's slash may
+        // cross it.
+        let frames = [
+            (WeaponId::Knife, WeaponFrame::Idle),
+            (WeaponId::Pistol, WeaponFrame::Idle),
+            (WeaponId::Pistol, WeaponFrame::Recover),
+            (WeaponId::Lmg, WeaponFrame::Idle),
+            (WeaponId::Lmg, WeaponFrame::Recover),
+            (WeaponId::Hmg, WeaponFrame::Idle),
+            (WeaponId::Hmg, WeaponFrame::Recover),
+        ];
+        for (id, f) in frames {
+            let img = weapons::draw(id, f);
+            let s = img.width as f32 / wolfs_render::sprites::WEAPON_PX.0;
+            let (cx, cy) = (weapons::AIM.0 * s, weapons::AIM.1 * s);
+            let r = 6.0 * s;
+            for y in 0..img.height {
+                for x in 0..img.width {
+                    let (dx, dy) = (x as f32 - cx, y as f32 - cy);
+                    if dx * dx + dy * dy < r * r {
+                        assert!(img.get(x, y)[3] < 128, "{id:?} {f:?} covers the crosshair at {x},{y}");
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn the_muzzle_burst_sits_at_the_muzzle_near_the_crosshair() {
+        // The fire frame's burst (paper-white texels) lies right of the crosshair, where the climbing muzzle is, within
+        // 18 sprite pixels.
+        for id in [WeaponId::Pistol, WeaponId::Lmg, WeaponId::Hmg] {
+            let img = weapons::draw(id, WeaponFrame::Fire);
+            let s = img.width as f32 / wolfs_render::sprites::WEAPON_PX.0;
+            let (cx, cy) = (weapons::AIM.0 * s, weapons::AIM.1 * s);
+            let (mut n, mut sx, mut sy) = (0.0f32, 0.0f32, 0.0f32);
+            for y in 0..img.height {
+                for x in 0..img.width {
+                    let p = img.get(x, y);
+                    if p[3] >= 200 && p[0] >= 250 {
+                        n += 1.0;
+                        sx += x as f32;
+                        sy += y as f32;
+                    }
+                }
+            }
+            assert!(n > 0.0, "{id:?} has no burst");
+            let (bx, by) = ((sx / n - cx) / s, (sy / n - cy) / s);
+            assert!(bx > -2.0 && (bx * bx + by * by).sqrt() < 18.0, "{id:?} burst at {bx:.1},{by:.1}");
         }
     }
 }

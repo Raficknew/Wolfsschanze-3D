@@ -25,7 +25,7 @@ use wgpu::util::DeviceExt;
 use camera::{Camera, FAR, HALF_V, NEAR, PLANE};
 use lights::{LIGHTS_PER_TILE, Lamp, MAX_LIGHTS};
 use mesh::Vertex;
-use sprites::{Atlas, WEAPON_PX};
+use sprites::{Atlas, WEAPON_LEFT, WEAPON_PX};
 use wolfs_game::feedback::{DeathCam, DynLight};
 use wolfs_game::image::RgbaImage;
 use wolfs_sim::core::Vec2;
@@ -85,6 +85,15 @@ struct PostUniform {
     b: [f32; 4],
     c: [f32; 4],
     d: [f32; 4],
+}
+
+/// The weapon's idle bounce at render time `t`: (x scale, y scale, lift in view pixels). A slow rubber-hose breath,
+/// about 1.1 beats a second: the gun stretches up a little and squashes back, wider when shorter, so its area stays
+/// about the same.
+fn weapon_bounce(t: f64) -> (f64, f64, f64) {
+    let b = (t * 1.1 * std::f64::consts::TAU).sin();
+    let k = 0.012 * b;
+    (1.0 - k * 0.6, 1.0 + k, -0.6 * b)
 }
 
 /// Render-side weapon sway: distance walked and an eased amplitude (port of the TypeScript WeaponBob).
@@ -187,6 +196,7 @@ pub struct Renderer {
     wall_sampler: wgpu::Sampler,
     atlas: Atlas,
     atlas_view: wgpu::TextureView,
+    weapon_view: wgpu::TextureView,
     atlas_sampler: wgpu::Sampler,
     overlay_tex: wgpu::Texture,
     overlay_size: (u32, u32),
@@ -257,6 +267,7 @@ impl Renderer {
                 texture_entry(4, S::Uint, D::D2),
                 texture_entry(5, S::Float { filterable: true }, D::D2),
                 sampler_entry(6),
+                texture_entry(7, S::Float { filterable: true }, D::D2),
             ],
         });
         let post_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
@@ -405,6 +416,7 @@ impl Renderer {
         });
         let atlas = sprites::placeholder_atlas();
         let atlas_view = Self::upload_atlas(device, queue, &atlas.image);
+        let weapon_view = Self::upload_atlas(device, queue, &atlas.weapons);
         let overlay_tex = Self::overlay_texture(device, SCREEN_W, SCREEN_H);
 
         Self {
@@ -422,6 +434,7 @@ impl Renderer {
             wall_sampler,
             atlas,
             atlas_view,
+            weapon_view,
             atlas_sampler,
             overlay_tex,
             overlay_size: (SCREEN_W, SCREEN_H),
@@ -472,6 +485,7 @@ impl Renderer {
     /// Replaces the sprite art (stage 3 hands in the real atlas here). Keys missing from it are simply not drawn.
     pub fn set_atlas(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, atlas: Atlas) {
         self.atlas_view = Self::upload_atlas(device, queue, &atlas.image);
+        self.weapon_view = Self::upload_atlas(device, queue, &atlas.weapons);
         self.atlas = atlas;
         if let Some(l) = self.level.as_mut() {
             l.scene_bg = Self::scene_bind_group(
@@ -484,6 +498,7 @@ impl Renderer {
                 &l.list_tex,
                 &self.atlas_view,
                 &self.atlas_sampler,
+                &self.weapon_view,
             );
         }
     }
@@ -499,6 +514,7 @@ impl Renderer {
         list: &wgpu::Texture,
         atlas: &wgpu::TextureView,
         atlas_sampler: &wgpu::Sampler,
+        weapons: &wgpu::TextureView,
     ) -> wgpu::BindGroup {
         let gv = grid.create_view(&Default::default());
         let lv = list.create_view(&Default::default());
@@ -513,6 +529,7 @@ impl Renderer {
                 wgpu::BindGroupEntry { binding: 4, resource: wgpu::BindingResource::TextureView(&lv) },
                 wgpu::BindGroupEntry { binding: 5, resource: wgpu::BindingResource::TextureView(atlas) },
                 wgpu::BindGroupEntry { binding: 6, resource: wgpu::BindingResource::Sampler(atlas_sampler) },
+                wgpu::BindGroupEntry { binding: 7, resource: wgpu::BindingResource::TextureView(weapons) },
             ],
         })
     }
@@ -567,6 +584,7 @@ impl Renderer {
             &list_tex,
             &self.atlas_view,
             &self.atlas_sampler,
+            &self.weapon_view,
         );
         self.level = Some(LevelGpu {
             static_vb,
@@ -818,17 +836,20 @@ impl Renderer {
                 glow_verts.push(Vertex { pos: [p[0] as f32, p[1] as f32, p[2] as f32], uv, normal: [0.0, 0.0, 1.0], layer: s, sid: 0.0 });
             }
         }
-        // Weapon in screen space: 160x48 sprite pixels at 2x over the 320x160 view, bottom-centred.
+        // Weapon in screen space: the WEAPON_PX box at 2x over the 320x160 view, at its lower right, with the walk sway
+        // and a small rubber-hose breathing bounce (squash and stretch about the box's bottom centre, in rhythm).
         let mut weapon_verts = Vec::new();
         let drop = frame.death.map_or(0.0, |d| d.weapon_drop);
         if drop < 1.0 {
             let (bdx, bdy) = self.bob.update(world.player.pos.x, world.player.pos.y, frame.time);
             let key = sprites::weapon_key(world);
             if let Some(f) = self.atlas.frames.get(&key) {
-                let wpx = WEAPON_PX.0 as f64 * 2.0;
-                let hpx = WEAPON_PX.1 as f64 * 2.0;
-                let left = (320.0 - wpx) / 2.0 + bdx;
-                let top = 160.0 - hpx + bdy + drop * hpx;
+                let (sx, sy, lift) = weapon_bounce(frame.time);
+                let wpx = WEAPON_PX.0 as f64 * 2.0 * sx;
+                let hpx = WEAPON_PX.1 as f64 * 2.0 * sy;
+                let cx = (WEAPON_LEFT as f64 + WEAPON_PX.0 as f64 / 2.0) * 2.0 + bdx;
+                let left = cx - wpx / 2.0;
+                let top = 160.0 - hpx + bdy + lift + drop * hpx;
                 let ndc = |x: f64, y: f64| [(x / 160.0 - 1.0) as f32, (1.0 - y / 80.0) as f32, 0.0];
                 let [u0, v0, u1, v1] = f.uv;
                 let light = if world.status == Status::Dead { 0.7 } else { 1.0 };

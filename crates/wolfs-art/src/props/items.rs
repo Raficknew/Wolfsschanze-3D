@@ -1,7 +1,7 @@
 //! Pickups, standing on the bottom row of their frames. Sizes in sprite pixels are the renderer's `item_frame_px`.
 
 use super::ink::*;
-use super::weapons::lying_gun;
+use super::guns_side::lying_gun;
 use wolfs_game::image::RgbaImage;
 use wolfs_render::sprites::item_frame_px;
 use wolfs_sim::level::PickupKind;

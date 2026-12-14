@@ -33,6 +33,7 @@ struct Scene {
 @group(0) @binding(4) var list_tex: texture_2d<u32>;
 @group(0) @binding(5) var atlas: texture_2d<f32>;
 @group(0) @binding(6) var atlas_sampler: sampler;
+@group(0) @binding(7) var weapon_atlas: texture_2d<f32>;
 
 struct VIn {
     @location(0) pos: vec3<f32>,
@@ -265,7 +266,7 @@ fn vs_screen(i: VIn) -> WOut {
 
 @fragment
 fn fs_weapon(i: WOut) -> @location(0) vec4<f32> {
-    let s = textureSample(atlas, atlas_sampler, i.uv);
+    let s = textureSample(weapon_atlas, atlas_sampler, i.uv);
     if (s.a < 0.5) {
         discard;
     }

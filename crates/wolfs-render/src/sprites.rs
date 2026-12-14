@@ -61,9 +61,12 @@ pub struct AtlasFrame {
     pub world_h: f32,
 }
 
-/// The sprite art: one RGBA image (grey + alpha) and the frame table.
+/// The sprite art: one RGBA image (grey + alpha) for the billboards, one for the first-person weapon frames (drawn
+/// at a higher texel density, so they have their own texture), and the frame table. A weapon key's `uv` refers to
+/// `weapons`, every other key's to `image`.
 pub struct Atlas {
     pub image: RgbaImage,
+    pub weapons: RgbaImage,
     pub frames: HashMap<SpriteKey, AtlasFrame>,
 }
 
@@ -112,8 +115,13 @@ pub fn decor_frame_px(k: DecorSprite, v: View) -> (f32, f32) {
     }
 }
 
-/// The first-person weapon frame in TypeScript sprite pixels (drawn 2x over a 320x160 view, as wide as the view).
-pub const WEAPON_PX: (f32, f32) = (160.0, 48.0);
+/// The first-person weapon box in sprite pixels, drawn 2x over the 320x160 view: the lower right of the view, its
+/// left edge WEAPON_LEFT sprite pixels from the view's left edge, its bottom on the view's bottom edge.
+pub const WEAPON_PX: (f32, f32) = (96.0, 64.0);
+/// Left edge of the weapon box in sprite pixels from the view's left edge.
+pub const WEAPON_LEFT: f32 = 64.0;
+/// The crosshair (view centre, sprite pixel (80, 40) of the 160x80 view grid) inside the weapon box.
+pub const WEAPON_AIM: (f32, f32) = (80.0 - WEAPON_LEFT, 40.0 - (80.0 - WEAPON_PX.1));
 
 // ---- Placeholder art ----------------------------------------------------------------------------------------------
 
@@ -462,9 +470,12 @@ fn draw_lamp(c: &mut Canvas, red: bool) {
 }
 
 fn draw_weapon(c: &mut Canvas, id: WeaponId, frame: WeaponFrame) {
-    // Sprite space is the TypeScript 160x48 at PX texels per pixel; the crosshair is at sprite pixel (80, 8).
+    // Drawn in the TypeScript 160x48 box (crosshair at sprite pixel (80, 8)) and moved into the weapon box, where the
+    // crosshair is WEAPON_AIM, at PX texels per pixel.
     let s = PX;
-    let p = |x: f32, y: f32| (x * s, y * s);
+    let (ox, oy) = (WEAPON_AIM.0 - 80.0, WEAPON_AIM.1 - 8.0);
+    let p = |x: f32, y: f32| ((x + ox) * s, (y + oy) * s);
+    let e = |c: &mut Canvas, x: f32, y: f32, rx: f32, ry: f32, g: f32, w: f32| c.inked_ellipse((x + ox) * s, (y + oy) * s, rx, ry, g, w);
     let kick = match frame {
         WeaponFrame::Idle => 0.0,
         WeaponFrame::Fire => 4.0,
@@ -477,7 +488,7 @@ fn draw_weapon(c: &mut Canvas, id: WeaponId, frame: WeaponFrame) {
     match id {
         WeaponId::Knife => {
             c.inked_poly(&[p(118.0, 48.0), p(140.0, 48.0), p(124.0, 30.0 + kick), p(108.0, 34.0 + kick)], sleeve, ink);
-            c.inked_ellipse(116.0 * s, (30.0 + kick) * s, 9.0 * s, 7.0 * s, skin, ink);
+            e(c, 116.0, 30.0 + kick, 9.0 * s, 7.0 * s, skin, ink);
             c.inked_poly(&[p(110.0, 26.0 + kick), p(114.0, 24.0 + kick), p(96.0, 6.0 + kick), p(98.0, 12.0 + kick)], 0.9, ink);
         }
         _ => {
@@ -501,11 +512,11 @@ fn draw_weapon(c: &mut Canvas, id: WeaponId, frame: WeaponFrame) {
             let g = (tip.0 + len * 0.7, tip.1 + len * 0.24 + thick);
             c.inked_poly(&[p(g.0, g.1), p(g.0 + 6.0, g.1), p(g.0 + 9.0, g.1 + 12.0), p(g.0 + 2.0, g.1 + 13.0)], 0.22, ink);
             c.inked_poly(&[p(g.0 + 2.0, 48.0), p(g.0 + 26.0, 48.0), p(g.0 + 14.0, g.1 + 10.0), p(g.0, g.1 + 12.0)], sleeve, ink);
-            c.inked_ellipse((g.0 + 5.0) * s, (g.1 + 9.0) * s, 7.0 * s, 6.0 * s, skin, ink);
+            e(c, g.0 + 5.0, g.1 + 9.0, 7.0 * s, 6.0 * s, skin, ink);
             if id != WeaponId::Pistol {
                 // Support hand under the forend.
                 let fh = (tip.0 + len * 0.35, tip.1 + len * 0.12 + thick);
-                c.inked_ellipse(fh.0 * s, (fh.1 + 3.0) * s, 6.5 * s, 5.0 * s, skin, ink);
+                e(c, fh.0, fh.1 + 3.0, 6.5 * s, 5.0 * s, skin, ink);
                 c.inked_poly(&[p(fh.0 - 6.0, fh.1 + 6.0), p(fh.0 + 6.0, fh.1 + 6.0), p(fh.0 - 2.0, 48.0), p(fh.0 - 18.0, 48.0)], sleeve, ink);
             }
             if frame == WeaponFrame::Fire {
@@ -605,15 +616,24 @@ pub fn placeholder_frames() -> Vec<FrameArt> {
         .collect()
 }
 
-/// Packs frames into one atlas image, 2048 texels wide (2 texel transparent gutters).
+/// Packs frames into the atlas: billboards into one image, weapon frames into another, each 2048 texels wide with
+/// 2 texel transparent gutters.
 pub fn pack_frames(entries: Vec<FrameArt>) -> Atlas {
+    let (weapons, billboards): (Vec<FrameArt>, Vec<FrameArt>) =
+        entries.into_iter().partition(|f| matches!(f.key, SpriteKey::Weapon(..)));
+    let mut frames = HashMap::new();
+    let image = pack_image(billboards, &mut frames);
+    let weapons = pack_image(weapons, &mut frames);
+    Atlas { image, weapons, frames }
+}
+
+fn pack_image(entries: Vec<FrameArt>, frames: &mut HashMap<SpriteKey, AtlasFrame>) -> RgbaImage {
     const W: usize = 2048;
     let mut packer = Packer { w: W, x: 0, y: 0, row_h: 0, pad: 2 };
     let places: Vec<(usize, usize)> =
         entries.iter().map(|f| packer.place(f.image.width as usize, f.image.height as usize)).collect();
     let height = (packer.y + packer.row_h + 2).next_power_of_two();
     let mut image = RgbaImage::new(W as u32, height as u32);
-    let mut frames = HashMap::new();
     for (f, (x, y)) in entries.into_iter().zip(places) {
         let (w, h) = (f.image.width as usize, f.image.height as usize);
         for row in 0..h {
@@ -623,7 +643,7 @@ pub fn pack_frames(entries: Vec<FrameArt>) -> Atlas {
         let uv = [x as f32 / W as f32, y as f32 / height as f32, (x + w) as f32 / W as f32, (y + h) as f32 / height as f32];
         frames.insert(f.key, AtlasFrame { uv, world_w: f.world_w, world_h: f.world_h });
     }
-    Atlas { image, frames }
+    image
 }
 
 // ---- Frame choice -------------------------------------------------------------------------------------------------
@@ -776,6 +796,16 @@ mod tests {
     fn atlas_fits_the_webgl2_texture_limit() {
         let atlas = placeholder_atlas();
         assert!(atlas.image.width <= 2048 && atlas.image.height <= 2048, "{}x{}", atlas.image.width, atlas.image.height);
+        assert!(atlas.weapons.width <= 2048 && atlas.weapons.height <= 2048);
+    }
+
+    #[test]
+    fn the_crosshair_lies_inside_the_weapon_box() {
+        assert!(WEAPON_AIM.0 > 0.0 && WEAPON_AIM.0 < WEAPON_PX.0);
+        assert!(WEAPON_AIM.1 > 0.0 && WEAPON_AIM.1 < WEAPON_PX.1);
+        // The box ends on the view's right and bottom edges (160x80 sprite pixels).
+        assert_eq!(WEAPON_LEFT + WEAPON_PX.0, 160.0);
+        assert!(WEAPON_PX.1 <= 80.0);
     }
 
     #[test]
