@@ -1,0 +1,36 @@
+[package]
+name = "wolfs-audio"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+description = "Wolfsschanze sound: the synthesized effects, the recorded death cries and the Web Audio sink."
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+wolfs-game = { path = "../wolfs-game" }
+wolfs-sim = { path = "../wolfs-sim" }
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"
+web-sys = { version = "0.3", features = [
+    "AudioBuffer",
+    "AudioBufferSourceNode",
+    "AudioContext",
+    "AudioContextState",
+    "AudioDestinationNode",
+    "AudioNode",
+    "AudioParam",
+    "AudioScheduledSourceNode",
+    "BaseAudioContext",
+    "BiquadFilterNode",
+    "BiquadFilterType",
+    "DynamicsCompressorNode",
+    "GainNode",
+    "OscillatorNode",
+    "OscillatorType",
+    "Response",
+    "StereoPannerNode",
+    "Window",
+] }
