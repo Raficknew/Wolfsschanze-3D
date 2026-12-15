@@ -324,6 +324,10 @@ impl AudioSink for WebAudioSink {
         self.core.siren(on);
     }
 
+    fn menu_music(&mut self, on: bool) {
+        self.core.menu_music(on);
+    }
+
     fn set_volume(&mut self, v: f64) {
         self.core.set_volume(v);
     }

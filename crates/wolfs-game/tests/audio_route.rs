@@ -26,6 +26,7 @@ impl AudioSink for Fake {
     fn siren(&mut self, on: bool) {
         self.loops.push(on);
     }
+    fn menu_music(&mut self, _: bool) {}
     fn set_volume(&mut self, _: f64) {}
     fn unlock(&mut self) {}
 }
